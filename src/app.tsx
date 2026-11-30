@@ -20,7 +20,7 @@
 
 import React from 'react';
 import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
-import { Alert, Button, Card, CardBody, CardTitle, EmptyState, Spinner, Title, Gallery, Page, PageSidebar, PageSection, Progress, ProgressMeasureLocation, FormSelect, FormSelectOption, Icon, Checkbox, TextInput } from "@patternfly/react-core";
+import { Alert, Button, Card, CardBody, CardTitle, EmptyState, Spinner, Title, Gallery, Flex, FlexItem, Page, PageSidebar, PageSection, Progress, ProgressMeasureLocation, FormSelect, FormSelectOption, Icon, Checkbox, TextInput, AboutModal } from "@patternfly/react-core";
 import { CheckCircleIcon, ExclamationCircleIcon } from "@patternfly/react-icons";
 
 import cockpit from 'cockpit';
@@ -35,6 +35,9 @@ export const Application = () => {
     const [selectedProfile, setSelectedProfile] = React.useState("--Please choose a profile--");
     const [selectedFile, setSelectedFile] = React.useState("--Please choose a file--");
     const [reportHTML, setReportHTML] = React.useState("");
+    const [isRuleModalOpen, setIsRuleModalOpen] = React.useState(false);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const [selectedRuleDetails, setSelectedRuleDetails] = React.useState<any>(null);
 
     React.useEffect(() => {
         cockpit.file("/etc/os-release").read()
@@ -165,12 +168,40 @@ export const Application = () => {
                                                         for (let j = 0; j < doc.getElementsByTagName("Rule").length; j++) {
                                                             if (doc.getElementsByTagName("Rule")[j].getAttribute("id") === ruleId) {
                                                                 const severity = doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].getAttribute("severity") || "unknown";
+                                                                const ruleTitle = doc.getElementsByTagName("Rule")[j].getElementsByTagName("title")[0]?.innerHTML || "";
+                                                                const ruleRationale = doc.getElementsByTagName("Rule")[j].getElementsByTagName("rationale")[0]?.innerHTML.replace(/(<([^>]+)>)/gi, '') || "";
+                                                                const ruleDescription = doc.getElementsByTagName("Rule")[j].getElementsByTagName("description")[0]?.innerHTML.replace(/(<([^>]+)>)/gi, '') || "";
+
+                                                                const identsElements = doc.getElementsByTagName("Rule")[j].getElementsByTagName("ident");
+                                                                const identsList = [];
+                                                                for (let idIdx = 0; idIdx < identsElements.length; idIdx++) {
+                                                                    identsList.push(identsElements[idIdx].innerHTML);
+                                                                }
+                                                                const ruleIdents = identsList.join(", ");
+
                                                                 rulesData.push({
                                                                     severity,
                                                                     element:
     <Tr key={ ruleId }>
-        <Td> <strong>{ doc.getElementsByTagName("Rule")[j].getElementsByTagName("title")[0].innerHTML }</strong> <br />
-            { doc.getElementsByTagName("Rule")[j].getElementsByTagName("rationale")[0].innerHTML.replace(/(<([^>]+)>)/gi, '') }
+        <Td>
+            <Button
+variant="link" isInline onClick={() => {
+    setSelectedRuleDetails({
+        id: ruleId,
+        title: ruleTitle,
+        rationale: ruleRationale,
+        description: ruleDescription,
+        severity,
+        result: ruleResult,
+        idents: ruleIdents
+    });
+    setIsRuleModalOpen(true);
+}}
+            >
+                <strong>{ ruleTitle }</strong>
+            </Button>
+            <br />
+            { ruleRationale }
         </Td>
         <Td> { severity } </Td>
         <Td>
@@ -362,50 +393,86 @@ export const Application = () => {
                 <Gallery className="ct-cards-grid" hasGutter>
                     <Card>
                         <CardBody>
-                            <Table>
-                                <Tbody key="bench-result-tbody">
-                                    <Tr key="profile-select-tr">
-                                        <Td key="profile-label-td">
-                                            <Title headingLevel="h2" size="md">Select a profile:</Title>
-                                        </Td>
-                                        <Td key="profile-select-td">
-                                            <FormSelect
+                            <Flex alignItems={{ default: 'alignItemsCenter' }}>
+                                <FlexItem>
+                                    <Title headingLevel="h2" size="md">Select a profile:</Title>
+                                </FlexItem>
+                                <FlexItem grow={{ default: 'grow' }}>
+                                    <FormSelect
 id="profile"
-                                                key="profile-select"
-                                                value={ selectedProfile }
-                                                onChange={ (_event, value) => setSelectedProfile(value) }
-                                                aria-label="Select a profile"
-                                            >
-                                                <FormSelectOption key="default" value="default" label="--Please choose a profile--" />
-                                                {profiles.map(profile => (
-                                                    <FormSelectOption key={ profile[0] } value={ profile[0] } label={ profile[1] } />
-                                                ))}
-                                            </FormSelect>
-                                        </Td>
-                                        <Td width={10} key="button-run-benchmark-th" className="pf-v6-u-text-align-end">
-                                            <Button
+                                        key="profile-select"
+                                        value={ selectedProfile }
+                                        onChange={ (_event, value) => setSelectedProfile(value) }
+                                        aria-label="Select a profile"
+                                    >
+                                        <FormSelectOption key="default" value="default" label="--Please choose a profile--" />
+                                        {profiles.map(profile => (
+                                            <FormSelectOption key={ profile[0] } value={ profile[0] } label={ profile[1] } />
+                                        ))}
+                                    </FormSelect>
+                                </FlexItem>
+                                <FlexItem>
+                                    <Button
 variant="primary" id="bench-button"
-                                                onClick={() => run_benchmark(selectedProfile, selectedFile)}
-                                            >
-                                                Run benchmark
-                                            </Button>
-                                        </Td>
-                                        <Td width={10} key="button-run-remediation-td" className="pf-v6-u-text-align-end">
-                                            <Button
-variant="primary" id="remediation-button"
-                                                onClick={() => run_remediation(selectedProfile, selectedFile)}
-                                            >
-                                                Remediation
-                                            </Button>
-                                        </Td>
-                                    </Tr>
-                                </Tbody>
-                            </Table>
+                                        onClick={() => run_benchmark(selectedProfile, selectedFile)}
+                                    >
+                                        Run benchmark
+                                    </Button>
+                                </FlexItem>
+                                <FlexItem>
+                                    <Button
+variant="secondary" id="remediation-button"
+                                        onClick={() => run_remediation(selectedProfile, selectedFile)}
+                                    >
+                                        Remediation
+                                    </Button>
+                                </FlexItem>
+                            </Flex>
                         </CardBody>
                     </Card>
                     { reportHTML }
                 </Gallery>
             </PageSection>
+
+            {isRuleModalOpen && selectedRuleDetails && (
+                <AboutModal
+    isOpen={isRuleModalOpen}
+    onClose={() => setIsRuleModalOpen(false)}
+    trademark="Cockpit OpenSCAP"
+    productName="Rule Details"
+                >
+                    <Title headingLevel="h3" size="lg" style={{ marginBottom: '1em' }}>
+                        {selectedRuleDetails.title}
+                    </Title>
+                    <dl>
+                        <dt>Rule ID</dt>
+                        <dd style={{ wordBreak: 'break-all' }}>{selectedRuleDetails.id}</dd>
+
+                        {selectedRuleDetails.idents && (
+                            <>
+                                <dt>Identifiers (CCE/CVE)</dt>
+                                <dd style={{ wordBreak: 'break-all' }}>{selectedRuleDetails.idents}</dd>
+                            </>
+                        )}
+
+                        <dt>Severity</dt>
+                        <dd>{selectedRuleDetails.severity}</dd>
+
+                        <dt>Result</dt>
+                        <dd>{selectedRuleDetails.result}</dd>
+
+                        <dt>Rationale</dt>
+                        <dd>{selectedRuleDetails.rationale}</dd>
+
+                        {selectedRuleDetails.description && (
+                            <>
+                                <dt>Description</dt>
+                                <dd>{selectedRuleDetails.description}</dd>
+                            </>
+                        )}
+                    </dl>
+                </AboutModal>
+            )}
         </Page>
     );
 };
