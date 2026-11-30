@@ -19,16 +19,9 @@
  */
 
 import React from 'react';
-import { ListingTable } from 'cockpit-components-table.jsx';
-import { Alert } from "@patternfly/react-core/dist/esm/components/Alert/index.js";
-import { Card, CardBody, CardTitle } from "@patternfly/react-core/dist/esm/components/Card/index.js";
 import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
-import { Button, EmptyState, EmptyStateBody, Spinner, Title, Gallery, Page, PageSidebar, PageSection } from "@patternfly/react-core";
-import { useId } from 'react';
-import { Progress, ProgressMeasureLocation } from '@patternfly/react-core';
-import { Alert } from '@patternfly/react-core';
-import { Fragment } from 'react';
-import { Divider } from '@patternfly/react-core';
+import { Alert, Button, Card, CardBody, CardTitle, EmptyState, Spinner, Title, Gallery, Page, PageSidebar, PageSection, Progress, ProgressMeasureLocation, FormSelect, FormSelectOption, Icon, Checkbox, TextInput } from "@patternfly/react-core";
+import { CheckCircleIcon, ExclamationCircleIcon } from "@patternfly/react-icons";
 
 import cockpit from 'cockpit';
 
@@ -38,203 +31,324 @@ const emptySidebar = <PageSidebar isSidebarOpen={false} />;
 const parser = new DOMParser();
 
 export const Application = () => {
-
     const [info, setInfo] = React.useState("");
-    const [evals, setEval] = React.useState("");
     const [selectedProfile, setSelectedProfile] = React.useState("--Please choose a profile--");
     const [selectedFile, setSelectedFile] = React.useState("--Please choose a file--");
-    const [XCCDFFileList, setXCCDFFileList] = React.useState("");
-    const [reportContent, setReportContent] = React.useState("");
-    const [rulesContent, setRulesContent] = React.useState("");
-    const [reportTag, setReportTag] = React.useState("");
-    const [rulesTag, setRulesTag] = React.useState("");
     const [reportHTML, setReportHTML] = React.useState("");
 
     React.useEffect(() => {
-	cockpit.spawn(["ls", "/usr/share/xml/scap/ssg/content/"])
-                .then(stdout => setXCCDFFileList(stdout))
-                .catch(() => setXCCDFFileList("There was an error running oscap command."));
+        cockpit.file("/etc/os-release").read()
+                .then((osReleaseStr) => {
+                    let id = "";
+                    let versionId = "";
+                    osReleaseStr.split('\n').forEach(line => {
+                        if (line.startsWith("ID=")) {
+                            id = line.split("=")[1].replace(/"/g, '');
+                        }
+                        if (line.startsWith("VERSION_ID=")) {
+                            versionId = line.split("=")[1].replace(/"/g, '');
+                        }
+                    });
+
+                    let fileName = "";
+                    if (id === "sles") {
+                        fileName = "ssg-sle" + versionId.split('.')[0] + "-ds.xml";
+                    } else if (id.includes("opensuse") || id === "suse-microos") {
+                        fileName = "ssg-opensuse-ds.xml";
+                    } else if (id.includes("sl-micro") || id.includes("slmicro")) {
+                        fileName = "ssg-slmicro" + versionId.split('.')[0] + "-ds.xml";
+                    } else {
+                        fileName = "ssg-sle15-ds.xml";
+                    }
+
+                    setSelectedFile(fileName);
+                    run_info(fileName);
+                })
+                .catch(() => {
+                    const fileName = "ssg-sle15-ds.xml";
+                    setSelectedFile(fileName);
+                    run_info(fileName);
+                });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    function listProfiles(result){
-	var profilesList = result.split('\n');
-	const re = new RegExp("WARNING");
-	for (let i = 0; i < profilesList.length; i++) {
-	    if (profilesList[i].search(re) == -1) {
-                profilesList[i] = profilesList[i].trim().split(':')
-	    }
-	}
-        return profilesList;
+    function listProfiles(result) {
+        return result.split('\n')
+                .filter(line => !line.includes('WARNING') && line.trim() !== '')
+                .map(line => line.trim().split(':'));
     }
 
-    function listXCCDFFile(result){
-        var tmpList  = result.split('\n');
-	var FileList = [];
-	for (let i = 0; i < tmpList.length; i++) {
-	    if (tmpList[i].match(/-ds.xml/) != null) {
-		    FileList.push(tmpList[i]);
-	    }
-	}
-	return FileList;
-    }
-
-    async function run_info(file_name){
-        await cockpit.spawn(["oscap", "info", "--profiles", "/usr/share/xml/scap/ssg/content/"+file_name])
+    async function run_info(file_name) {
+        await cockpit.spawn(["oscap", "info", "--profiles", "/usr/share/xml/scap/ssg/content/" + file_name])
                 .then(stdout => setInfo(stdout))
                 .catch(() => setInfo("There was an error running oscap command."));
     }
 
-    async function run_benchmark(id, file_name){
-        setReportHTML(loadingBenchmark);
-	await cockpit.spawn(["oscap", "xccdf", "eval", "--profile", id , "--results", "report.xml", "/usr/share/xml/scap/ssg/content/"+file_name], { "directory": "/var/tmp/", "superuser": "require" })
-	       .then(stdout => setEval(stdout))
-               .catch(() => setEval("There was an error running oscap command."));
-	await cockpit.file("/var/tmp/report.xml").read()
-               .then((reportContent, reportTag) => {
-                   setReportContent(reportContent);
-		   setReportTag(reportTag);
-		   setReportHTML(generateHTMLreport(reportContent));
-	       })
-               .catch(error => {
-               });
-	await cockpit.spawn(["rm","-rf","report.xml"], { "directory": "/var/tmp/", "superuser": "require" })
-               .then(stdout => setEval(stdout))
-               .catch(() => setEval("Can't delete /var/tmp/report.xml."));
+    async function run_benchmark(id, file_name) {
+        setReportHTML(loadingSpinner());
+        await cockpit.spawn(["oscap", "xccdf", "eval", "--profile", id, "--results", "report.xml", "/usr/share/xml/scap/ssg/content/" + file_name], { directory: "/var/tmp/", superuser: "require" })
+                .catch(() => { /* expected to fail if vulnerabilities are found */ });
+        await cockpit.file("/var/tmp/report.xml").read()
+                .then((reportContent) => {
+                    setReportHTML(generateHTMLreport(reportContent));
+                })
+                .catch(() => {
+                    setReportHTML(generateHTMLreport(null));
+                });
+        await cockpit.spawn(["rm", "-rf", "report.xml"], { directory: "/var/tmp/", superuser: "require" })
+                .catch(() => { /* ignore */ });
     }
-
-    function cleanResults(results){
-        const re = new RegExp("--- Starting Evaluation ---");
-	var resultsTemp = results.split('\n');
-	var resultsList = [];
-	var resultsListTmp = [];
-	for (let i = 0; i < resultsTemp.length; i++) {
-            if  (resultsTemp[i].search(re) == -1) {
-		if  (resultsTemp[i]) {
-                    resultsListTmp.push(resultsTemp[i]);
-		} else {
-	            if (resultsListTmp.length > 0){
-			    resultsList.push(resultsListTmp);
-		            resultsListTmp = [];
-	            }
-	        }
-	    }
-	}
-	return resultsList;
-    }
-    
-    const files = listXCCDFFile(XCCDFFileList);
 
     const profiles = listProfiles(info);
 
-    const results_benchmark = cleanResults(evals);
-
-    const loadingBenchmark = () => {
+    const loadingSpinner = () => {
         return (
-	    <Card>
-	        <CardBody>
+            <Card>
+                <CardBody>
                     <EmptyState icon={Spinner}>
-                        <Title headingLevel="h2">{_("Running Benchmark...")}</Title>
+                        <Title headingLevel="h2">{_("Please wait...")}</Title>
                     </EmptyState>
-	        </CardBody>
-	    </Card>
-        );
-    };
-
-    function generateHTMLreport(XMLReport){
-        if (XMLReport == null){
-            const viewReport = (
-		<Card>
-                <CardBody>    
-		<Fragment>
-                    <Alert variant="danger" isInline title="No benchmark result!!!" ouiaId="DangerAlert" />
-                </Fragment>
-		</CardBody>
-                </Card>
-	    );
-	    return viewReport;
-	}
-	else{
-	const doc = parser.parseFromString(XMLReport, "application/xml");
-        const viewReport = (
-            <Card key="viewReport-card">
-	        <CardTitle size="md">{ doc.getElementsByTagName("Profile")[0].getElementsByTagName("title")[0].innerHTML }</CardTitle>
-                <CardBody key="viewReport-cardbody">{ doc.getElementsByTagName("Profile")[0].getElementsByTagName("description")[0].innerHTML }</CardBody>
-		<CardBody>
-		    <Progress value={ doc.getElementsByTagName("TestResult")[0].getElementsByTagName("score")[0].innerHTML } title="Score" measureLocation={ProgressMeasureLocation.inside}/>
-		</CardBody>
-		<CardBody>    
-		    <Table>
-                        <Tbody key="viewReport-body">
-			    <Tr key="viewReport-title">
-			        <Th>
-			            <Title headingLevel="h3" size="md">Rule</Title>
-			        </Th>
-			        <Th>
-                                    <Title headingLevel="h3" size="md">Severity</Title>
-                                </Th>
-			        <Th>
-                                    <Title headingLevel="h3" size="md">Status</Title>
-                                </Th>
-			    </Tr>
-			{ function() {
-			      let rules = [];
-		              for (var k = 0; k < doc.getElementsByTagName("Profile")[0].getElementsByTagName("select").length; k++){
-			          if (doc.getElementsByTagName("Profile")[0].getElementsByTagName("select")[k].getAttribute("selected") == "true"){
-				      for (var i = 0; i < doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result").length; i++){
-				          let ruleId = doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].attributes[0].nodeValue;
-			                  if (ruleId == doc.getElementsByTagName("Profile")[0].getElementsByTagName("select")[k].getAttribute("idref")){
-				              for (var j = 0; j < doc.getElementsByTagName("Rule").length; j++){
-			                          if ( doc.getElementsByTagName("Rule")[j].id == ruleId ){
-				                      rules.push(<Tr key= { ruleId }>
-								     <Td> { doc.getElementsByTagName("Rule")[j].getElementsByTagName("title")[0].innerHTML } <br />
-								     { doc.getElementsByTagName("Rule")[j].getElementsByTagName("rationale")[0].innerHTML.replace(/(<([^>]+)>)/gi, '') } </Td>
-								     <Td> { doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].getAttribute("severity") } </Td>
-								     <Td> { doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].getElementsByTagName("result")[0].innerHTML } </Td>
-								 </Tr>
-								);
-				                  }
-			                      }
-				          }
-			              }
-			          }
-			      }
-		              return rules
-			      }()
-			}
-			</Tbody>
-                    </Table>
                 </CardBody>
             </Card>
         );
-	return viewReport;
-	}
+    };
+
+    function generateHTMLreport(XMLReport) {
+        if (XMLReport === null) {
+            const viewReport = (
+                <Card>
+                    <CardBody>
+                        <Alert variant="danger" isInline title="No benchmark result!!!" ouiaId="DangerAlert" />
+                    </CardBody>
+                </Card>
+            );
+            return viewReport;
+        } else {
+            const doc = parser.parseFromString(XMLReport, "application/xml");
+            let targetProfile = doc.getElementsByTagName("Profile")[0];
+            for (let p = 0; p < doc.getElementsByTagName("Profile").length; p++) {
+                if (doc.getElementsByTagName("Profile")[p].getAttribute("id") === selectedProfile) {
+                    targetProfile = doc.getElementsByTagName("Profile")[p];
+                    break;
+                }
+            }
+            const viewReport = (
+                <Card key="viewReport-card">
+                    <CardTitle size="md">{ targetProfile.getElementsByTagName("title")[0].innerHTML }</CardTitle>
+                    <CardBody key="viewReport-cardbody">{ targetProfile.getElementsByTagName("description")[0].innerHTML }</CardBody>
+                    <CardBody>
+                        <Progress className="scap-score-progress" value={ doc.getElementsByTagName("TestResult")[0].getElementsByTagName("score")[0].innerHTML } title="Score" measureLocation={ProgressMeasureLocation.inside} />
+                    </CardBody>
+                    <CardBody>
+                        <Table>
+                            <Tbody key="viewReport-body">
+                                <Tr key="viewReport-title">
+                                    <Th>
+                                        <Title headingLevel="h3" size="md">Rule</Title>
+                                    </Th>
+                                    <Th width={10}>
+                                        <Title headingLevel="h3" size="md">Severity</Title>
+                                    </Th>
+                                    <Th width={10}>
+                                        <Title headingLevel="h3" size="md">Status</Title>
+                                    </Th>
+                                </Tr>
+                                { (function() {
+                                    const rulesData = [];
+                                    for (let k = 0; k < targetProfile.getElementsByTagName("select").length; k++) {
+                                        if (targetProfile.getElementsByTagName("select")[k].getAttribute("selected") === "true") {
+                                            for (let i = 0; i < doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result").length; i++) {
+                                                const ruleId = doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].attributes[0].nodeValue;
+                                                if (ruleId === targetProfile.getElementsByTagName("select")[k].getAttribute("idref")) {
+                                                    const ruleResult = doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].getElementsByTagName("result")[0].innerHTML;
+                                                    if (ruleResult !== "notselected") {
+                                                        for (let j = 0; j < doc.getElementsByTagName("Rule").length; j++) {
+                                                            if (doc.getElementsByTagName("Rule")[j].getAttribute("id") === ruleId) {
+                                                                const severity = doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].getAttribute("severity") || "unknown";
+                                                                rulesData.push({
+                                                                    severity,
+                                                                    element:
+    <Tr key={ ruleId }>
+        <Td> <strong>{ doc.getElementsByTagName("Rule")[j].getElementsByTagName("title")[0].innerHTML }</strong> <br />
+            { doc.getElementsByTagName("Rule")[j].getElementsByTagName("rationale")[0].innerHTML.replace(/(<([^>]+)>)/gi, '') }
+        </Td>
+        <Td> { severity } </Td>
+        <Td>
+            { ruleResult === "pass" && <Icon status="success" style={{ marginRight: '8px' }}><CheckCircleIcon /></Icon> }
+            { ruleResult === "fail" && <Icon status="danger" style={{ marginRight: '8px' }}><ExclamationCircleIcon /></Icon> }
+            { ruleResult }
+        </Td>
+    </Tr>
+                                                                });
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    const severityOrder: { [key: string]: number } = { high: 4, medium: 3, low: 2, info: 1, unknown: 0 };
+                                    rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
+                                    return rulesData.map(item => item.element);
+                                }())}
+                            </Tbody>
+                        </Table>
+                    </CardBody>
+                </Card>
+            );
+            return viewReport;
+        }
     }
 
-    async function run_remediation(id, file_name){
-	await cockpit.file("/usr/share/xml/scap/ssg/content/"+file_name).read()
-               .then((rulesContent, rulesTag) => {
-                   setRulesContent(rulesContent);
-                   setRulesTag(rulesTag);
-                   setReportHTML(generate_remediation(id, rulesContent));
-               })
-               .catch(error => {
-               });
+    async function run_remediation(id, file_name) {
+        setReportHTML(loadingSpinner());
+        await cockpit.file("/usr/share/xml/scap/ssg/content/" + file_name).read()
+                .then((rulesContent) => {
+                    setReportHTML(generate_remediation(id, rulesContent));
+                })
+                .catch(() => {
+                    setReportHTML(
+                        <Card>
+                            <CardBody>
+                                <Alert variant="danger" isInline title="Failed to load rules content" ouiaId="DangerAlert" />
+                            </CardBody>
+                        </Card>
+                    );
+                });
     }
 
-    function generate_remediation(id, rulesXML){
-	const doc = parser.parseFromString(rulesXML, "application/xml");
-        console.log(doc);
-	const viewSelectRules = (
+    function generate_remediation(id, rulesXML) {
+        const doc = parser.parseFromString(rulesXML, "application/xml");
+        const getTags = (parent, name) => {
+            let els = parent.getElementsByTagNameNS("*", name);
+            if (els.length === 0) els = parent.getElementsByTagName(name);
+            return els;
+        };
+
+        const profiles = getTags(doc, "Profile");
+        let targetProfile = profiles.length > 0 ? profiles[0] : null;
+        for (let p = 0; p < profiles.length; p++) {
+            if (profiles[p].getAttribute("id") === id) {
+                targetProfile = profiles[p];
+                break;
+            }
+        }
+
+        const rulesData = [];
+        if (targetProfile) {
+            const selects = getTags(targetProfile, "select");
+            const allRules = getTags(doc, "Rule");
+            const allValues = getTags(doc, "Value");
+            const profileSetValues = getTags(targetProfile, "set-value");
+
+            for (let k = 0; k < selects.length; k++) {
+                const isSelected = selects[k].getAttribute("selected") === "true";
+                const ruleId = selects[k].getAttribute("idref");
+                if (ruleId) {
+                    for (let j = 0; j < allRules.length; j++) {
+                        const rule = allRules[j];
+                        if (rule.getAttribute("id") === ruleId) {
+                            const severity = rule.getAttribute("severity") || "unknown";
+                            const titleNode = getTags(rule, "title")[0];
+                            const descriptionNode = getTags(rule, "description")[0];
+                            const rationaleNode = getTags(rule, "rationale")[0];
+
+                            const title = titleNode ? titleNode.innerHTML : "";
+                            let desc = "";
+                            let defaultValue = "";
+
+                            const exports = getTags(rule, "check-export");
+                            if (exports.length > 0) {
+                                const varId = exports[0].getAttribute("value-id");
+                                if (varId) {
+                                    let overridden = false;
+                                    for (let v = 0; v < profileSetValues.length; v++) {
+                                        if (profileSetValues[v].getAttribute("idref") === varId) {
+                                            defaultValue = profileSetValues[v].innerHTML;
+                                            overridden = true;
+                                            break;
+                                        }
+                                    }
+                                    if (!overridden) {
+                                        for (let v = 0; v < allValues.length; v++) {
+                                            if (allValues[v].getAttribute("id") === varId) {
+                                                const valNodes = getTags(allValues[v], "value");
+                                                for (let vn = 0; vn < valNodes.length; vn++) {
+                                                    if (!valNodes[vn].getAttribute("selector")) {
+                                                        defaultValue = valNodes[vn].innerHTML;
+                                                        break;
+                                                    }
+                                                }
+                                                if (!defaultValue && valNodes.length > 0) {
+                                                    defaultValue = valNodes[0].innerHTML;
+                                                }
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (descriptionNode) {
+                                desc = descriptionNode.innerHTML.replace(/(<([^>]+)>)/gi, '');
+                            } else if (rationaleNode) {
+                                desc = rationaleNode.innerHTML.replace(/(<([^>]+)>)/gi, '');
+                            }
+
+                            rulesData.push({
+                                severity,
+                                element:
+    <Tr key={ ruleId }>
+        <Td>
+            <strong>{ title }</strong> <br />
+            { desc }
+        </Td>
+        <Td width={10}>
+            { severity }
+        </Td>
+        <Td width={15}>
+            { defaultValue && <TextInput id={ `text-${ruleId}` } type="text" aria-label="Rule value" defaultValue={ defaultValue } /> }
+        </Td>
+        <Td width={10}>
+            <Checkbox id={ `checkbox-${ruleId}` } aria-label={ title || 'Select rule' } defaultChecked={ isSelected } />
+        </Td>
+    </Tr>
+                            });
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        const severityOrder: { [key: string]: number } = { high: 4, medium: 3, low: 2, info: 1, unknown: 0 };
+        rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
+
+        const viewSelectRules = (
             <Card key="viewReport-card">
+                {targetProfile && <CardTitle size="md">{ getTags(targetProfile, "title")[0]?.innerHTML }</CardTitle>}
+                {targetProfile && <CardBody key="viewReport-cardbody-desc">{ getTags(targetProfile, "description")[0]?.innerHTML }</CardBody>}
                 <CardBody key="viewReport-cardbody">
                     <Table key="viewReport-table">
                         <Thead>
                             <Tr>
                                 <Th>
-                                    <Title headingLevel="h2" size="md">Remediation</Title>
+                                    <Title headingLevel="h3" size="md">Rule</Title>
+                                </Th>
+                                <Th width={10}>
+                                    <Title headingLevel="h3" size="md">Severity</Title>
+                                </Th>
+                                <Th width={15}>
+                                    <Title headingLevel="h3" size="md">Value</Title>
+                                </Th>
+                                <Th width={10}>
+                                    <Title headingLevel="h3" size="md">Enable</Title>
                                 </Th>
                             </Tr>
-			</Thead>
+                        </Thead>
+                        <Tbody>
+                            { rulesData.map(item => item.element) }
+                        </Tbody>
                     </Table>
                 </CardBody>
             </Card>
@@ -243,72 +357,55 @@ export const Application = () => {
     }
 
     return (
-         <Page sidebar={emptySidebar}>
-             <PageSection>
-                 <Gallery className="ct-cards-grid" hasGutter>
-	             <Card>
-                         <CardBody>
-	                     <Table>
-                                 <Thead>
-                                     <Tr>
-                                         <Th>
-                                             <Title headingLevel="h2" size="md">Select a SCAP source data stream file:</Title>
-                                         </Th>
-                                         <Th>
-                                             <Title headingLevel="h2" size="md">Select a profile:</Title>
-                                         </Th>
-                                     </Tr>
-                                 </Thead>
-                                 <Tbody key="bench-result-tbody">
-                                     <Tr key="profile-select-tr">
-                                         <Td key="file-select-td">
-                                             <select id="file"
-                                             key="file-select"
-                                             value={ selectedFile }
-                                             onChange={ e => {
-                                                     setSelectedFile(e.target.value);
-                                                     run_info(e.target.value);
-                                                     }
-                                             }
-                                             >
-                                             <option key="default" value="default">--Please choose a file--</option>
-                                             {files.map((counter, i) => (
-                                             <option key={ files[i] } value={ files[i] }>{ files[i] }</option>
-                                             ))}
-                                             </select>
-                                         </Td>
-                                         <Td key="profile-select-td">
-                                             <select id="profile"
-                                             key="profile-select"
-                                             value={ selectedProfile }
-                                             onChange={ e => setSelectedProfile(e.target.value) }
-                                             >
-                                             <option key="default" value="default">--Please choose a profile--</option>
-                                             {profiles.map((counter, i) => (
-                                             <option key={ profiles[i][0] } value={ profiles[i][0] }>{ profiles[i][1] }</option>
-                                             ))}
-                                             </select>
-                                         </Td>
-                                         <Td key="button-run-benchmark-th" className="pf-v6-u-text-align-end">
-                                             <Button variant="primary" id="bench-button"
-                                             onClick = {() => run_benchmark(selectedProfile, selectedFile)}>
-                                             Start benchmark
-                                             </Button>
-                                         </Td>
-                                         <Td key="button-run-remediation-td" className="pf-v6-u-text-align-end">
-                                             <Button variant="primary" id="remediation-button"
-                                             onClick = {() => run_remediation(selectedProfile, selectedFile)}>
-                                             Start remediation
-                                             </Button>
-                                         </Td>
-                                     </Tr>
-                                 </Tbody>
-                             </Table>
-                         </CardBody>
-                     </Card>
-	             { reportHTML }
-		 </Gallery>
-             </PageSection>
-         </Page>
+        <Page sidebar={emptySidebar}>
+            <PageSection>
+                <Gallery className="ct-cards-grid" hasGutter>
+                    <Card>
+                        <CardBody>
+                            <Table>
+                                <Tbody key="bench-result-tbody">
+                                    <Tr key="profile-select-tr">
+                                        <Td key="profile-label-td">
+                                            <Title headingLevel="h2" size="md">Select a profile:</Title>
+                                        </Td>
+                                        <Td key="profile-select-td">
+                                            <FormSelect
+id="profile"
+                                                key="profile-select"
+                                                value={ selectedProfile }
+                                                onChange={ (_event, value) => setSelectedProfile(value) }
+                                                aria-label="Select a profile"
+                                            >
+                                                <FormSelectOption key="default" value="default" label="--Please choose a profile--" />
+                                                {profiles.map(profile => (
+                                                    <FormSelectOption key={ profile[0] } value={ profile[0] } label={ profile[1] } />
+                                                ))}
+                                            </FormSelect>
+                                        </Td>
+                                        <Td width={10} key="button-run-benchmark-th" className="pf-v6-u-text-align-end">
+                                            <Button
+variant="primary" id="bench-button"
+                                                onClick={() => run_benchmark(selectedProfile, selectedFile)}
+                                            >
+                                                Run benchmark
+                                            </Button>
+                                        </Td>
+                                        <Td width={10} key="button-run-remediation-td" className="pf-v6-u-text-align-end">
+                                            <Button
+variant="primary" id="remediation-button"
+                                                onClick={() => run_remediation(selectedProfile, selectedFile)}
+                                            >
+                                                Remediation
+                                            </Button>
+                                        </Td>
+                                    </Tr>
+                                </Tbody>
+                            </Table>
+                        </CardBody>
+                    </Card>
+                    { reportHTML }
+                </Gallery>
+            </PageSection>
+        </Page>
     );
 };
