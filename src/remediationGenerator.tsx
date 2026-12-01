@@ -188,23 +188,27 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
         URL.revokeObjectURL(url);
     };
 
-    const generateBashScript = async (profileId: string) => {
+    const generateRemediationScript = async (profileId: string, fixType: 'bash' | 'ansible') => {
         const tailoringXml = buildTailoringXml(profileId);
+        const extension = fixType === 'bash' ? 'sh' : 'yml';
+        const mimeType = fixType === 'bash' ? 'text/x-shellscript' : 'text/yaml';
+        const outputFile = `remediation.${extension}`;
+
         try {
             await cockpit.file("/var/tmp/tailoring.xml").replace(tailoringXml);
-            await cockpit.spawn(["oscap", "xccdf", "generate", "fix", "--profile", "xccdf_scap-tailoring_profile_default", "--tailoring-file", "tailoring.xml", "--fix-type", "bash", "--output", "remediation.sh", `/usr/share/xml/scap/ssg/content/${selectedFile}`], { directory: "/var/tmp/", superuser: "require" });
-            const bashScript = await cockpit.file("/var/tmp/remediation.sh", { superuser: "require" }).read();
-            const blob = new Blob([bashScript], { type: "text/x-shellscript" });
+            await cockpit.spawn(["oscap", "xccdf", "generate", "fix", "--profile", "xccdf_scap-tailoring_profile_default", "--tailoring-file", "tailoring.xml", "--fix-type", fixType, "--output", outputFile, `/usr/share/xml/scap/ssg/content/${selectedFile}`], { directory: "/var/tmp/", superuser: "require" });
+            const scriptContent = await cockpit.file(`/var/tmp/${outputFile}`, { superuser: "require" }).read();
+            const blob = new Blob([scriptContent], { type: mimeType });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = "remediation.sh";
+            a.download = outputFile;
             a.click();
             URL.revokeObjectURL(url);
         } catch (err) {
-            console.error("Failed to generate bash script:", err);
+            console.error(`Failed to generate ${fixType} script:`, err);
         } finally {
-            await cockpit.spawn(["rm", "-f", "tailoring.xml", "remediation.sh"], { directory: "/var/tmp/", superuser: "require" }).catch(() => {});
+            await cockpit.spawn(["rm", "-f", "tailoring.xml", outputFile], { directory: "/var/tmp/", superuser: "require" }).catch(() => {});
         }
     };
 
@@ -215,13 +219,18 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
             <CardBody>
                 <Flex alignItems={{ default: 'alignItemsCenter' }}>
                     <FlexItem>
-                        <Button variant="primary" onClick={() => generateTailoringFile(id)}>
+                        <Button variant="secondary" onClick={() => generateTailoringFile(id)}>
                             Download tayloring file
                         </Button>
                     </FlexItem>
                     <FlexItem>
-                        <Button variant="secondary" onClick={() => generateBashScript(id)}>
+                        <Button variant="secondary" onClick={() => generateRemediationScript(id, 'bash')}>
                             Download bash remediation script
+                        </Button>
+                    </FlexItem>
+                    <FlexItem>
+                        <Button variant="secondary" onClick={() => generateRemediationScript(id, 'ansible')}>
+                            Download ansible remediation playbook
                         </Button>
                     </FlexItem>
                 </Flex>
