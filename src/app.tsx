@@ -164,6 +164,8 @@ export const Application = () => {
                     onClose={() => setIsRuleModalOpen(false)}
                     trademark="Cockpit OpenSCAP"
                     productName="Rule Details"
+                    brandImageSrc={''}
+                    brandImageAlt={''}
                 >
                     <Title headingLevel="h3" size="lg" style={{ marginBottom: '1em' }}>
                         {selectedRuleDetails.title}

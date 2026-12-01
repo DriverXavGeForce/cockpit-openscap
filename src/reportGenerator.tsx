@@ -49,7 +49,7 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
 
         return (
             <Card key="viewReport-card">
-                <CardTitle size="md">{ targetProfile.getElementsByTagName("title")[0].innerHTML }</CardTitle>
+                <CardTitle sizes="md">{ targetProfile.getElementsByTagName("title")[0].innerHTML }</CardTitle>
                 <CardBody key="viewReport-cardbody">{ targetProfile.getElementsByTagName("description")[0].innerHTML }</CardBody>
                 <CardBody>
                     <Flex alignItems={{ default: 'alignItemsCenter' }}>
@@ -112,7 +112,7 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                                 for (let k = 0; k < targetProfile.getElementsByTagName("select").length; k++) {
                                     if (targetProfile.getElementsByTagName("select")[k].getAttribute("selected") === "true") {
                                         for (let i = 0; i < doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result").length; i++) {
-                                            const ruleId = doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].attributes[0].nodeValue;
+                                            const ruleId = doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].getAttribute("idref");
                                             if (ruleId === targetProfile.getElementsByTagName("select")[k].getAttribute("idref")) {
                                                 const ruleResult = doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].getElementsByTagName("result")[0].innerHTML;
                                                 if (ruleResult !== "notselected") {
@@ -136,18 +136,18 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
     <Tr key={ ruleId as string }>
         <Td>
             <Button
-                                                                                variant="link" isInline onClick={() => {
-                                                                                    setSelectedRuleDetails({
-                                                                                        id: ruleId,
-                                                                                        title: ruleTitle,
-                                                                                        rationale: ruleRationale,
-                                                                                        description: ruleDescription,
-                                                                                        severity,
-                                                                                        result: ruleResult,
-                                                                                        idents: ruleIdents
-                                                                                    });
-                                                                                    setIsRuleModalOpen(true);
-                                                                                }}
+                variant="link" isInline onClick={() => {
+                    setSelectedRuleDetails({
+                        id: ruleId,
+                        title: ruleTitle,
+                        rationale: ruleRationale,
+                        description: ruleDescription,
+                        severity,
+                        result: ruleResult,
+                        idents: ruleIdents
+                    });
+                    setIsRuleModalOpen(true);
+                }}
             >
                 <strong>{ ruleTitle }</strong>
             </Button>

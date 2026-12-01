@@ -151,24 +151,24 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
         const timestamp = new Date().toISOString();
         let tailoringXml = `<?xml version="1.0" encoding="UTF-8"?>\n` +
 `<xccdf:Tailoring xmlns:xccdf="http://checklists.nist.gov/xccdf/1.2" id="xccdf_scap-tailoring_tailoring_default">\n` +
-`  <xccdf:benchmark href="/usr/share/xml/scap/ssg/content/${selectedFile}" />\n` +
+`  <xccdf:benchmark href="/usr/share/xml/scap/ssg/content/${escapeXml(selectedFile)}" />\n` +
 `  <xccdf:version time="${timestamp}">1.0</xccdf:version>\n` +
-`  <xccdf:Profile id="xccdf_scap-tailoring_profile_default" extends="${profileId}">\n` +
-`    <xccdf:title>Tailored Profile for ${profileId}</xccdf:title>\n` +
+`  <xccdf:Profile id="xccdf_scap-tailoring_profile_default" extends="${escapeXml(profileId)}">\n` +
+`    <xccdf:title>Tailored Profile for ${escapeXml(profileId)}</xccdf:title>\n` +
 `    <xccdf:description>Locally tailored profile</xccdf:description>\n`;
 
         const checkboxes = document.querySelectorAll('input[id^="checkbox-"]');
         checkboxes.forEach(cb => {
             const ruleId = cb.id.replace('checkbox-', '');
             const selected = (cb as HTMLInputElement).checked ? "true" : "false";
-            tailoringXml += `    <xccdf:select idref="${ruleId}" selected="${selected}" />\n`;
+            tailoringXml += `    <xccdf:select idref="${escapeXml(ruleId)}" selected="${selected}" />\n`;
         });
 
         const textInputs = document.querySelectorAll('input[id^="text-"]');
         textInputs.forEach(ti => {
             const varId = ti.getAttribute('data-varid');
             if (varId) {
-                tailoringXml += `    <xccdf:set-value idref="${varId}">${escapeXml((ti as HTMLInputElement).value)}</xccdf:set-value>\n`;
+                tailoringXml += `    <xccdf:set-value idref="${escapeXml(varId)}">${escapeXml((ti as HTMLInputElement).value)}</xccdf:set-value>\n`;
             }
         });
 
@@ -185,7 +185,7 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
 
     return (
         <Card key="viewReport-card">
-            {targetProfile && <CardTitle size="md">{ getTags(targetProfile, "title")[0]?.innerHTML }</CardTitle>}
+            {targetProfile && <CardTitle sizes="md">{ getTags(targetProfile, "title")[0]?.innerHTML }</CardTitle>}
             {targetProfile && <CardBody key="viewReport-cardbody-desc">{ getTags(targetProfile, "description")[0]?.innerHTML }</CardBody>}
             <CardBody>
                 <Button variant="primary" onClick={() => generateTailoringFile(id)}>
