@@ -19,9 +19,10 @@
  */
 
 import React from 'react';
-import { Card, CardBody, CardTitle, Button, TextInput, Checkbox, Title } from "@patternfly/react-core";
+import { Card, CardBody, CardTitle, Button, TextInput, Checkbox, Title, Flex, FlexItem } from "@patternfly/react-core";
 import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 
+import cockpit from 'cockpit';
 import { RuleData } from './types';
 
 const parser = new DOMParser();
@@ -135,7 +136,7 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
     const severityOrder: { [key: string]: number } = { high: 4, medium: 3, low: 2, info: 1, unknown: 0 };
     rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
 
-    const generateTailoringFile = (profileId: string) => {
+    const buildTailoringXml = (profileId: string) => {
         const escapeXml = (unsafe: string) =>
             unsafe.replace(/[<>&'"]/g, c => {
                 switch (c) {
@@ -173,7 +174,11 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
         });
 
         tailoringXml += `  </xccdf:Profile>\n</xccdf:Tailoring>`;
+        return tailoringXml;
+    };
 
+    const generateTailoringFile = (profileId: string) => {
+        const tailoringXml = buildTailoringXml(profileId);
         const blob = new Blob([tailoringXml], { type: "application/xml" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -183,14 +188,43 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
         URL.revokeObjectURL(url);
     };
 
+    const generateBashScript = async (profileId: string) => {
+        const tailoringXml = buildTailoringXml(profileId);
+        try {
+            await cockpit.file("/var/tmp/tailoring.xml").replace(tailoringXml);
+            await cockpit.spawn(["oscap", "xccdf", "generate", "fix", "--profile", "xccdf_scap-tailoring_profile_default", "--tailoring-file", "tailoring.xml", "--fix-type", "bash", "--output", "remediation.sh", `/usr/share/xml/scap/ssg/content/${selectedFile}`], { directory: "/var/tmp/", superuser: "require" });
+            const bashScript = await cockpit.file("/var/tmp/remediation.sh", { superuser: "require" }).read();
+            const blob = new Blob([bashScript], { type: "text/x-shellscript" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "remediation.sh";
+            a.click();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            console.error("Failed to generate bash script:", err);
+        } finally {
+            await cockpit.spawn(["rm", "-f", "tailoring.xml", "remediation.sh"], { directory: "/var/tmp/", superuser: "require" }).catch(() => {});
+        }
+    };
+
     return (
         <Card key="viewReport-card">
             {targetProfile && <CardTitle sizes="md">{ getTags(targetProfile, "title")[0]?.innerHTML }</CardTitle>}
             {targetProfile && <CardBody key="viewReport-cardbody-desc">{ getTags(targetProfile, "description")[0]?.innerHTML }</CardBody>}
             <CardBody>
-                <Button variant="primary" onClick={() => generateTailoringFile(id)}>
-                    Download tayloring file
-                </Button>
+                <Flex alignItems={{ default: 'alignItemsCenter' }}>
+                    <FlexItem>
+                        <Button variant="primary" onClick={() => generateTailoringFile(id)}>
+                            Download tayloring file
+                        </Button>
+                    </FlexItem>
+                    <FlexItem>
+                        <Button variant="secondary" onClick={() => generateBashScript(id)}>
+                            Download bash remediation script
+                        </Button>
+                    </FlexItem>
+                </Flex>
             </CardBody>
             <CardBody key="viewReport-cardbody">
                 <Table key="viewReport-table">
