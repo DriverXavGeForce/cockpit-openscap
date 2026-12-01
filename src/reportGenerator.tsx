@@ -22,11 +22,11 @@ import React from 'react';
 import { Card, CardBody, CardTitle, Alert, Flex, FlexItem, Button, Progress, ProgressMeasureLocation, Title, Icon } from "@patternfly/react-core";
 import { Table, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 import { CheckCircleIcon, ExclamationCircleIcon } from "@patternfly/react-icons";
+import { RuleData, RuleDetails } from './types';
 
 const parser = new DOMParser();
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function generateHTMLreport(XMLReport: string | null, selectedProfile: string, setSelectedRuleDetails: (details: any) => void, setIsRuleModalOpen: (isOpen: boolean) => void, htmlReportStr = "") {
+export function generateHTMLreport(XMLReport: string | null, selectedProfile: string, setSelectedRuleDetails: (details: RuleDetails) => void, setIsRuleModalOpen: (isOpen: boolean) => void, htmlReportStr = "") {
     if (XMLReport === null) {
         return (
             <Card>
@@ -44,6 +44,9 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                 break;
             }
         }
+        const scoreString = doc.getElementsByTagName("TestResult")[0]?.getElementsByTagName("score")[0]?.innerHTML || "0";
+        const scoreValue = parseFloat(scoreString);
+
         return (
             <Card key="viewReport-card">
                 <CardTitle size="md">{ targetProfile.getElementsByTagName("title")[0].innerHTML }</CardTitle>
@@ -86,8 +89,7 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                 <CardBody>
                     <Flex alignItems={{ default: 'alignItemsCenter' }}>
                         <FlexItem grow={{ default: 'grow' }}>
-                            { /* eslint-disable-next-line @typescript-eslint/no-explicit-any */ }
-                            <Progress className="scap-score-progress" value={ (doc.getElementsByTagName("TestResult")[0].getElementsByTagName("score")[0].innerHTML) as any } title="Score" measureLocation={ProgressMeasureLocation.inside} />
+                            <Progress className="scap-score-progress" value={ isNaN(scoreValue) ? 0 : scoreValue } title="Score" measureLocation={ProgressMeasureLocation.inside} />
                         </FlexItem>
                     </Flex>
                 </CardBody>
@@ -106,8 +108,7 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                                 </Th>
                             </Tr>
                             { (function() {
-                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                const rulesData: any[] = [];
+                                const rulesData: RuleData[] = [];
                                 for (let k = 0; k < targetProfile.getElementsByTagName("select").length; k++) {
                                     if (targetProfile.getElementsByTagName("select")[k].getAttribute("selected") === "true") {
                                         for (let i = 0; i < doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result").length; i++) {

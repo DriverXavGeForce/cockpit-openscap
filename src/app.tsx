@@ -25,6 +25,7 @@ import cockpit from 'cockpit';
 import { listProfiles, determineFileName } from './utils';
 import { generateHTMLreport } from './reportGenerator';
 import { generate_remediation } from './remediationGenerator';
+import { RuleDetails } from './types';
 
 const _ = cockpit.gettext;
 const emptySidebar = <PageSidebar isSidebarOpen={false} />;
@@ -35,8 +36,7 @@ export const Application = () => {
     const [selectedFile, setSelectedFile] = React.useState("--Please choose a file--");
     const [reportHTML, setReportHTML] = React.useState<React.ReactNode>("");
     const [isRuleModalOpen, setIsRuleModalOpen] = React.useState(false);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const [selectedRuleDetails, setSelectedRuleDetails] = React.useState<any>(null);
+    const [selectedRuleDetails, setSelectedRuleDetails] = React.useState<RuleDetails | null>(null);
 
     React.useEffect(() => {
         cockpit.file("/etc/os-release").read()

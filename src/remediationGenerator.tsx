@@ -22,6 +22,8 @@ import React from 'react';
 import { Card, CardBody, CardTitle, Button, TextInput, Checkbox, Title } from "@patternfly/react-core";
 import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 
+import { RuleData } from './types';
+
 const parser = new DOMParser();
 
 export function generate_remediation(id: string, rulesXML: string, selectedFile: string) {
@@ -41,8 +43,7 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
         }
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const rulesData: any[] = [];
+    const rulesData: RuleData[] = [];
     if (targetProfile) {
         const selects = getTags(targetProfile, "select");
         const allRules = getTags(doc, "Rule");
