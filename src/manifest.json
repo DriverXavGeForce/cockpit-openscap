@@ -2,10 +2,10 @@
     "requires": {
         "cockpit": "137"
     },
-
     "tools": {
         "index": {
             "label": "OpenSCAP"
         }
-    }
+    },
+    "content-security-policy": "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; img-src 'self' data: blob:; connect-src 'self' ws: wss:; font-src 'self' data: blob:; style-src 'self' 'unsafe-inline' data: blob:;"
 }
