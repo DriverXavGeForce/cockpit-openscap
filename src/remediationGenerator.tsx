@@ -28,6 +28,118 @@ import { renderXMLToReact } from './xmlRenderer';
 
 const parser = new DOMParser();
 
+const DownloadButtons: React.FC<{ profileId: string, selectedFile: string }> = ({ profileId, selectedFile }) => {
+    const [isLoadingTailoring, setIsLoadingTailoring] = React.useState(false);
+    const [isLoadingBash, setIsLoadingBash] = React.useState(false);
+    const [isLoadingAnsible, setIsLoadingAnsible] = React.useState(false);
+
+    const buildTailoringXml = (pId: string) => {
+        const escapeXml = (unsafe: string) =>
+            unsafe.replace(/[<>&'"]/g, c => {
+                switch (c) {
+                case '<': return '&lt;';
+                case '>': return '&gt;';
+                case '&': return '&amp;';
+                case '\'': return '&apos;';
+                case '"': return '&quot;';
+                default: return c;
+                }
+            });
+
+        const timestamp = new Date().toISOString();
+        let tailoringXml = `<?xml version="1.0" encoding="UTF-8"?>\n` +
+`<xccdf:Tailoring xmlns:xccdf="http://checklists.nist.gov/xccdf/1.2" id="xccdf_scap-tailoring_tailoring_default">\n` +
+`  <xccdf:benchmark href="/usr/share/xml/scap/ssg/content/${escapeXml(selectedFile)}" />\n` +
+`  <xccdf:version time="${timestamp}">1.0</xccdf:version>\n` +
+`  <xccdf:Profile id="xccdf_scap-tailoring_profile_default" extends="${escapeXml(pId)}">\n` +
+`    <xccdf:title>Tailored Profile for ${escapeXml(pId)}</xccdf:title>\n` +
+`    <xccdf:description>Locally tailored profile</xccdf:description>\n`;
+
+        const checkboxes = document.querySelectorAll('input[id^="checkbox-"]');
+        checkboxes.forEach(cb => {
+            const ruleId = cb.id.replace('checkbox-', '');
+            const selected = (cb as HTMLInputElement).checked ? "true" : "false";
+            tailoringXml += `    <xccdf:select idref="${escapeXml(ruleId)}" selected="${selected}" />\n`;
+        });
+
+        const textInputs = document.querySelectorAll('input[id^="text-"]');
+        textInputs.forEach(ti => {
+            const varId = ti.getAttribute('data-varid');
+            if (varId) {
+                tailoringXml += `    <xccdf:set-value idref="${escapeXml(varId)}">${escapeXml((ti as HTMLInputElement).value)}</xccdf:set-value>\n`;
+            }
+        });
+
+        tailoringXml += `  </xccdf:Profile>\n</xccdf:Tailoring>`;
+        return tailoringXml;
+    };
+
+    const generateTailoringFile = async (pId: string) => {
+        setIsLoadingTailoring(true);
+        try {
+            const tailoringXml = buildTailoringXml(pId);
+            const blob = new Blob([tailoringXml], { type: "application/xml" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "tailoring.xml";
+            a.click();
+            URL.revokeObjectURL(url);
+        } finally {
+            setIsLoadingTailoring(false);
+        }
+    };
+
+    const generateRemediationScript = async (pId: string, fixType: 'bash' | 'ansible') => {
+        if (fixType === 'bash') setIsLoadingBash(true);
+        else setIsLoadingAnsible(true);
+
+        const tailoringXml = buildTailoringXml(pId);
+        const extension = fixType === 'bash' ? 'sh' : 'yml';
+        const mimeType = fixType === 'bash' ? 'text/x-shellscript' : 'text/yaml';
+        const outputFile = `remediation.${extension}`;
+
+        try {
+            await cockpit.file("/var/tmp/tailoring.xml").replace(tailoringXml);
+            await cockpit.spawn(["oscap", "xccdf", "generate", "fix", "--profile", "xccdf_scap-tailoring_profile_default", "--tailoring-file", "tailoring.xml", "--fix-type", fixType, "--output", outputFile, `/usr/share/xml/scap/ssg/content/${selectedFile}`], { directory: "/var/tmp/", superuser: "require" });
+            const scriptContent = await cockpit.file(`/var/tmp/${outputFile}`, { superuser: "require" }).read();
+            const blob = new Blob([scriptContent], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = outputFile;
+            a.click();
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            console.error(`Failed to generate ${fixType} script:`, err);
+        } finally {
+            await cockpit.spawn(["rm", "-f", "tailoring.xml", outputFile], { directory: "/var/tmp/", superuser: "require" }).catch(() => {});
+            if (fixType === 'bash') setIsLoadingBash(false);
+            else setIsLoadingAnsible(false);
+        }
+    };
+
+    return (
+        <Flex alignItems={{ default: 'alignItemsCenter' }}>
+            <FlexItem>
+                <Button variant="secondary" isLoading={isLoadingTailoring} onClick={() => generateTailoringFile(profileId)}>
+                    Download tayloring file
+                </Button>
+            </FlexItem>
+            <FlexItem>
+                <Button variant="secondary" isLoading={isLoadingBash} onClick={() => generateRemediationScript(profileId, 'bash')}>
+                    Download bash remediation script
+                </Button>
+            </FlexItem>
+            <FlexItem>
+                <Button variant="secondary" isLoading={isLoadingAnsible} onClick={() => generateRemediationScript(profileId, 'ansible')}>
+                    Download ansible remediation playbook
+                </Button>
+            </FlexItem>
+        </Flex>
+    );
+};
+
 export function generate_remediation(id: string, rulesXML: string, selectedFile: string) {
     const doc = parser.parseFromString(rulesXML, "application/xml");
     const getTags = (parent: Element | Document, name: string) => {
@@ -137,104 +249,12 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
     const severityOrder: { [key: string]: number } = { high: 4, medium: 3, low: 2, info: 1, unknown: 0 };
     rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
 
-    const buildTailoringXml = (profileId: string) => {
-        const escapeXml = (unsafe: string) =>
-            unsafe.replace(/[<>&'"]/g, c => {
-                switch (c) {
-                case '<': return '&lt;';
-                case '>': return '&gt;';
-                case '&': return '&amp;';
-                case '\'': return '&apos;';
-                case '"': return '&quot;';
-                default: return c;
-                }
-            });
-
-        const timestamp = new Date().toISOString();
-        let tailoringXml = `<?xml version="1.0" encoding="UTF-8"?>\n` +
-`<xccdf:Tailoring xmlns:xccdf="http://checklists.nist.gov/xccdf/1.2" id="xccdf_scap-tailoring_tailoring_default">\n` +
-`  <xccdf:benchmark href="/usr/share/xml/scap/ssg/content/${escapeXml(selectedFile)}" />\n` +
-`  <xccdf:version time="${timestamp}">1.0</xccdf:version>\n` +
-`  <xccdf:Profile id="xccdf_scap-tailoring_profile_default" extends="${escapeXml(profileId)}">\n` +
-`    <xccdf:title>Tailored Profile for ${escapeXml(profileId)}</xccdf:title>\n` +
-`    <xccdf:description>Locally tailored profile</xccdf:description>\n`;
-
-        const checkboxes = document.querySelectorAll('input[id^="checkbox-"]');
-        checkboxes.forEach(cb => {
-            const ruleId = cb.id.replace('checkbox-', '');
-            const selected = (cb as HTMLInputElement).checked ? "true" : "false";
-            tailoringXml += `    <xccdf:select idref="${escapeXml(ruleId)}" selected="${selected}" />\n`;
-        });
-
-        const textInputs = document.querySelectorAll('input[id^="text-"]');
-        textInputs.forEach(ti => {
-            const varId = ti.getAttribute('data-varid');
-            if (varId) {
-                tailoringXml += `    <xccdf:set-value idref="${escapeXml(varId)}">${escapeXml((ti as HTMLInputElement).value)}</xccdf:set-value>\n`;
-            }
-        });
-
-        tailoringXml += `  </xccdf:Profile>\n</xccdf:Tailoring>`;
-        return tailoringXml;
-    };
-
-    const generateTailoringFile = (profileId: string) => {
-        const tailoringXml = buildTailoringXml(profileId);
-        const blob = new Blob([tailoringXml], { type: "application/xml" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "tailoring.xml";
-        a.click();
-        URL.revokeObjectURL(url);
-    };
-
-    const generateRemediationScript = async (profileId: string, fixType: 'bash' | 'ansible') => {
-        const tailoringXml = buildTailoringXml(profileId);
-        const extension = fixType === 'bash' ? 'sh' : 'yml';
-        const mimeType = fixType === 'bash' ? 'text/x-shellscript' : 'text/yaml';
-        const outputFile = `remediation.${extension}`;
-
-        try {
-            await cockpit.file("/var/tmp/tailoring.xml").replace(tailoringXml);
-            await cockpit.spawn(["oscap", "xccdf", "generate", "fix", "--profile", "xccdf_scap-tailoring_profile_default", "--tailoring-file", "tailoring.xml", "--fix-type", fixType, "--output", outputFile, `/usr/share/xml/scap/ssg/content/${selectedFile}`], { directory: "/var/tmp/", superuser: "require" });
-            const scriptContent = await cockpit.file(`/var/tmp/${outputFile}`, { superuser: "require" }).read();
-            const blob = new Blob([scriptContent], { type: mimeType });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = outputFile;
-            a.click();
-            URL.revokeObjectURL(url);
-        } catch (err) {
-            console.error(`Failed to generate ${fixType} script:`, err);
-        } finally {
-            await cockpit.spawn(["rm", "-f", "tailoring.xml", outputFile], { directory: "/var/tmp/", superuser: "require" }).catch(() => {});
-        }
-    };
-
     return (
         <Card key="viewReport-card">
             {targetProfile && <CardTitle sizes="md">{ getTags(targetProfile, "title")[0]?.innerHTML }</CardTitle>}
             {targetProfile && <CardBody key="viewReport-cardbody-desc">{ getTags(targetProfile, "description")[0]?.innerHTML }</CardBody>}
             <CardBody>
-                <Flex alignItems={{ default: 'alignItemsCenter' }}>
-                    <FlexItem>
-                        <Button variant="secondary" onClick={() => generateTailoringFile(id)}>
-                            Download tayloring file
-                        </Button>
-                    </FlexItem>
-                    <FlexItem>
-                        <Button variant="secondary" onClick={() => generateRemediationScript(id, 'bash')}>
-                            Download bash remediation script
-                        </Button>
-                    </FlexItem>
-                    <FlexItem>
-                        <Button variant="secondary" onClick={() => generateRemediationScript(id, 'ansible')}>
-                            Download ansible remediation playbook
-                        </Button>
-                    </FlexItem>
-                </Flex>
+                <DownloadButtons profileId={id} selectedFile={selectedFile} />
             </CardBody>
             <CardBody key="viewReport-cardbody">
                 <Table key="viewReport-table">
