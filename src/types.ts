@@ -3,8 +3,8 @@ import React from 'react';
 export interface RuleDetails {
     id: string;
     title: string;
-    rationale: string;
-    description: string;
+    rationale: React.ReactNode;
+    description: React.ReactNode;
     severity: string;
     result: string;
     idents: string;

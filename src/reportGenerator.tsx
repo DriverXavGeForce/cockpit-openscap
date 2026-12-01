@@ -23,6 +23,7 @@ import { Card, CardBody, CardTitle, Alert, Flex, FlexItem, Button, Progress, Pro
 import { Table, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 import { CheckCircleIcon, ExclamationCircleIcon } from "@patternfly/react-icons";
 import { RuleData, RuleDetails } from './types';
+import { renderXMLToReact } from './xmlRenderer';
 
 const parser = new DOMParser();
 
@@ -120,8 +121,12 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                                                         if (doc.getElementsByTagName("Rule")[j].getAttribute("id") === ruleId) {
                                                             const severity = doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].getAttribute("severity") || "unknown";
                                                             const ruleTitle = doc.getElementsByTagName("Rule")[j].getElementsByTagName("title")[0]?.innerHTML || "";
-                                                            const ruleRationale = doc.getElementsByTagName("Rule")[j].getElementsByTagName("rationale")[0]?.innerHTML.replace(/(<([^>]+)>)/gi, '') || "";
-                                                            const ruleDescription = doc.getElementsByTagName("Rule")[j].getElementsByTagName("description")[0]?.innerHTML.replace(/(<([^>]+)>)/gi, '') || "";
+
+                                                            const rationaleNode = doc.getElementsByTagName("Rule")[j].getElementsByTagName("rationale")[0];
+                                                            const ruleRationale = rationaleNode ? renderXMLToReact(rationaleNode.innerHTML) : "";
+
+                                                            const descNode = doc.getElementsByTagName("Rule")[j].getElementsByTagName("description")[0];
+                                                            const ruleDescription = descNode ? renderXMLToReact(descNode.innerHTML) : "";
 
                                                             const identsElements = doc.getElementsByTagName("Rule")[j].getElementsByTagName("ident");
                                                             const identsList: string[] = [];

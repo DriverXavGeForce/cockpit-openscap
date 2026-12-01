@@ -24,6 +24,7 @@ import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 
 import cockpit from 'cockpit';
 import { RuleData } from './types';
+import { renderXMLToReact } from './xmlRenderer';
 
 const parser = new DOMParser();
 
@@ -64,7 +65,7 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
                         const rationaleNode = getTags(rule, "rationale")[0];
 
                         const title = titleNode ? titleNode.innerHTML : "";
-                        let desc = "";
+                        let desc: React.ReactNode = "";
                         let defaultValue = "";
                         let inputVarId = "";
 
@@ -102,9 +103,9 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
                         }
 
                         if (descriptionNode) {
-                            desc = descriptionNode.innerHTML.replace(/(<([^>]+)>)/gi, '');
+                            desc = renderXMLToReact(descriptionNode.innerHTML);
                         } else if (rationaleNode) {
-                            desc = rationaleNode.innerHTML.replace(/(<([^>]+)>)/gi, '');
+                            desc = renderXMLToReact(rationaleNode.innerHTML);
                         }
 
                         rulesData.push({
