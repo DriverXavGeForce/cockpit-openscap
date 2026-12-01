@@ -1,0 +1,219 @@
+/*
+ * Copyright (C) 2025 SUSE LLC
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation; either version 2.1 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with Cockpit; If not, see <http://www.gnu.org/licenses/>.
+ *
+ * To contact SUSE LLC about this file by physical or electronic mail, you may
+ * find current contact information at www.suse.com.
+ */
+
+import React from 'react';
+import { Card, CardBody, CardTitle, Button, TextInput, Checkbox, Title } from "@patternfly/react-core";
+import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
+
+const parser = new DOMParser();
+
+export function generate_remediation(id: string, rulesXML: string, selectedFile: string) {
+    const doc = parser.parseFromString(rulesXML, "application/xml");
+    const getTags = (parent: Element | Document, name: string) => {
+        let els = parent.getElementsByTagNameNS("*", name);
+        if (els.length === 0) els = parent.getElementsByTagName(name);
+        return els;
+    };
+
+    const profiles = getTags(doc, "Profile");
+    let targetProfile: Element | null = profiles.length > 0 ? profiles[0] : null;
+    for (let p = 0; p < profiles.length; p++) {
+        if (profiles[p].getAttribute("id") === id) {
+            targetProfile = profiles[p];
+            break;
+        }
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const rulesData: any[] = [];
+    if (targetProfile) {
+        const selects = getTags(targetProfile, "select");
+        const allRules = getTags(doc, "Rule");
+        const allValues = getTags(doc, "Value");
+        const profileSetValues = getTags(targetProfile, "set-value");
+
+        for (let k = 0; k < selects.length; k++) {
+            const isSelected = selects[k].getAttribute("selected") === "true";
+            const ruleId = selects[k].getAttribute("idref");
+            if (ruleId) {
+                for (let j = 0; j < allRules.length; j++) {
+                    const rule = allRules[j];
+                    if (rule.getAttribute("id") === ruleId) {
+                        const severity = rule.getAttribute("severity") || "unknown";
+                        const titleNode = getTags(rule, "title")[0];
+                        const descriptionNode = getTags(rule, "description")[0];
+                        const rationaleNode = getTags(rule, "rationale")[0];
+
+                        const title = titleNode ? titleNode.innerHTML : "";
+                        let desc = "";
+                        let defaultValue = "";
+                        let inputVarId = "";
+
+                        const exports = getTags(rule, "check-export");
+                        if (exports.length > 0) {
+                            const varId = exports[0].getAttribute("value-id");
+                            if (varId) {
+                                inputVarId = varId;
+                                let overridden = false;
+                                for (let v = 0; v < profileSetValues.length; v++) {
+                                    if (profileSetValues[v].getAttribute("idref") === varId) {
+                                        defaultValue = profileSetValues[v].innerHTML;
+                                        overridden = true;
+                                        break;
+                                    }
+                                }
+                                if (!overridden) {
+                                    for (let v = 0; v < allValues.length; v++) {
+                                        if (allValues[v].getAttribute("id") === varId) {
+                                            const valNodes = getTags(allValues[v], "value");
+                                            for (let vn = 0; vn < valNodes.length; vn++) {
+                                                if (!valNodes[vn].getAttribute("selector")) {
+                                                    defaultValue = valNodes[vn].innerHTML;
+                                                    break;
+                                                }
+                                            }
+                                            if (!defaultValue && valNodes.length > 0) {
+                                                defaultValue = valNodes[0].innerHTML;
+                                            }
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (descriptionNode) {
+                            desc = descriptionNode.innerHTML.replace(/(<([^>]+)>)/gi, '');
+                        } else if (rationaleNode) {
+                            desc = rationaleNode.innerHTML.replace(/(<([^>]+)>)/gi, '');
+                        }
+
+                        rulesData.push({
+                            severity,
+                            element:
+    <Tr key={ ruleId }>
+        <Td>
+            <strong>{ title }</strong> <br />
+            { desc }
+        </Td>
+        <Td width={10}>
+            { severity }
+        </Td>
+        <Td width={15}>
+            { defaultValue && <TextInput id={ `text-${ruleId}` } data-varid={ inputVarId } type="text" aria-label="Rule value" defaultValue={ defaultValue } /> }
+        </Td>
+        <Td width={10}>
+            <Checkbox id={ `checkbox-${ruleId}` } aria-label={ title || 'Select rule' } defaultChecked={ isSelected } />
+        </Td>
+    </Tr>
+                        });
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    const severityOrder: { [key: string]: number } = { high: 4, medium: 3, low: 2, info: 1, unknown: 0 };
+    rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
+
+    const generateTailoringFile = (profileId: string) => {
+        const escapeXml = (unsafe: string) =>
+            unsafe.replace(/[<>&'"]/g, c => {
+                switch (c) {
+                case '<': return '&lt;';
+                case '>': return '&gt;';
+                case '&': return '&amp;';
+                case '\'': return '&apos;';
+                case '"': return '&quot;';
+                default: return c;
+                }
+            });
+
+        const timestamp = new Date().toISOString();
+        let tailoringXml = `<?xml version="1.0" encoding="UTF-8"?>\n` +
+`<xccdf:Tailoring xmlns:xccdf="http://checklists.nist.gov/xccdf/1.2" id="xccdf_scap-tailoring_tailoring_default">\n` +
+`  <xccdf:benchmark href="/usr/share/xml/scap/ssg/content/${selectedFile}" />\n` +
+`  <xccdf:version time="${timestamp}">1.0</xccdf:version>\n` +
+`  <xccdf:Profile id="xccdf_scap-tailoring_profile_default" extends="${profileId}">\n` +
+`    <xccdf:title>Tailored Profile for ${profileId}</xccdf:title>\n` +
+`    <xccdf:description>Locally tailored profile</xccdf:description>\n`;
+
+        const checkboxes = document.querySelectorAll('input[id^="checkbox-"]');
+        checkboxes.forEach(cb => {
+            const ruleId = cb.id.replace('checkbox-', '');
+            const selected = (cb as HTMLInputElement).checked ? "true" : "false";
+            tailoringXml += `    <xccdf:select idref="${ruleId}" selected="${selected}" />\n`;
+        });
+
+        const textInputs = document.querySelectorAll('input[id^="text-"]');
+        textInputs.forEach(ti => {
+            const varId = ti.getAttribute('data-varid');
+            if (varId) {
+                tailoringXml += `    <xccdf:set-value idref="${varId}">${escapeXml((ti as HTMLInputElement).value)}</xccdf:set-value>\n`;
+            }
+        });
+
+        tailoringXml += `  </xccdf:Profile>\n</xccdf:Tailoring>`;
+
+        const blob = new Blob([tailoringXml], { type: "application/xml" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "tailoring.xml";
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
+    return (
+        <Card key="viewReport-card">
+            {targetProfile && <CardTitle size="md">{ getTags(targetProfile, "title")[0]?.innerHTML }</CardTitle>}
+            {targetProfile && <CardBody key="viewReport-cardbody-desc">{ getTags(targetProfile, "description")[0]?.innerHTML }</CardBody>}
+            <CardBody>
+                <Button variant="primary" onClick={() => generateTailoringFile(id)}>
+                    Download tayloring file
+                </Button>
+            </CardBody>
+            <CardBody key="viewReport-cardbody">
+                <Table key="viewReport-table">
+                    <Thead>
+                        <Tr>
+                            <Th>
+                                <Title headingLevel="h3" size="md">Rule</Title>
+                            </Th>
+                            <Th width={10}>
+                                <Title headingLevel="h3" size="md">Severity</Title>
+                            </Th>
+                            <Th width={15}>
+                                <Title headingLevel="h3" size="md">Value</Title>
+                            </Th>
+                            <Th width={10}>
+                                <Title headingLevel="h3" size="md">Enable</Title>
+                            </Th>
+                        </Tr>
+                    </Thead>
+                    <Tbody>
+                        { rulesData.map(item => item.element) }
+                    </Tbody>
+                </Table>
+            </CardBody>
+        </Card>
+    );
+}
