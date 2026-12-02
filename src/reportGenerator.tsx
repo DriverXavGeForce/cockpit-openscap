@@ -74,10 +74,15 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                                             const blob = new Blob([htmlReportStr], { type: "text/html" });
                                             const url = URL.createObjectURL(blob);
                                             const a = document.createElement("a");
+                                            a.style.display = "none";
                                             a.href = url;
                                             a.download = "report.html";
+                                            document.body.appendChild(a);
                                             a.click();
-                                            URL.revokeObjectURL(url);
+                                            setTimeout(() => {
+                                                document.body.removeChild(a);
+                                                URL.revokeObjectURL(url);
+                                            }, 5000);
                                         }}
                                     >
                                         Download HTML report

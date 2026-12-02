@@ -62,10 +62,12 @@ const DownloadButtons: React.FC<{ profileId: string, selectedFile: string }> = (
             tailoringXml += `    <xccdf:select idref="${escapeXml(ruleId)}" selected="${selected}" />\n`;
         });
 
+        const seenVarIds = new Set<string>();
         const textInputs = document.querySelectorAll('input[id^="text-"]');
         textInputs.forEach(ti => {
             const varId = ti.getAttribute('data-varid');
-            if (varId) {
+            if (varId && !seenVarIds.has(varId)) {
+                seenVarIds.add(varId);
                 tailoringXml += `    <xccdf:set-value idref="${escapeXml(varId)}">${escapeXml((ti as HTMLInputElement).value)}</xccdf:set-value>\n`;
             }
         });
@@ -81,10 +83,15 @@ const DownloadButtons: React.FC<{ profileId: string, selectedFile: string }> = (
             const blob = new Blob([tailoringXml], { type: "application/xml" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
+            a.style.display = "none";
             a.href = url;
             a.download = "tailoring.xml";
+            document.body.appendChild(a);
             a.click();
-            URL.revokeObjectURL(url);
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 5000);
         } finally {
             setIsLoadingTailoring(false);
         }
@@ -102,15 +109,25 @@ const DownloadButtons: React.FC<{ profileId: string, selectedFile: string }> = (
         try {
             await cockpit.file("/var/tmp/tailoring.xml").replace(tailoringXml);
             await cockpit.spawn(["oscap", "xccdf", "generate", "fix", "--profile", "xccdf_scap-tailoring_profile_default", "--tailoring-file", "tailoring.xml", "--fix-type", fixType, "--output", outputFile, `/usr/share/xml/scap/ssg/content/${selectedFile}`], { directory: "/var/tmp/", superuser: "require" });
-            const scriptContent = await cockpit.file(`/var/tmp/${outputFile}`, { superuser: "require" }).read();
+            
+            let scriptContent = "";
+            const proc = cockpit.spawn(["cat", `/var/tmp/${outputFile}`], { superuser: "require" });
+            proc.stream(data => { scriptContent += data; });
+            await proc;
+            
             const blob = new Blob([scriptContent], { type: mimeType });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
+            a.style.display = "none";
             a.href = url;
             a.download = outputFile;
+            document.body.appendChild(a);
             a.click();
-            URL.revokeObjectURL(url);
-        } catch (err) {
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 5000);
+        } catch (err: any) {
             console.error(`Failed to generate ${fixType} script:`, err);
         } finally {
             await cockpit.spawn(["rm", "-f", "tailoring.xml", outputFile], { directory: "/var/tmp/", superuser: "require" }).catch(() => {});
