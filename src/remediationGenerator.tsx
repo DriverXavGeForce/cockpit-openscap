@@ -109,12 +109,12 @@ const DownloadButtons: React.FC<{ profileId: string, selectedFile: string }> = (
         try {
             await cockpit.file("/var/tmp/tailoring.xml").replace(tailoringXml);
             await cockpit.spawn(["oscap", "xccdf", "generate", "fix", "--profile", "xccdf_scap-tailoring_profile_default", "--tailoring-file", "tailoring.xml", "--fix-type", fixType, "--output", outputFile, `/usr/share/xml/scap/ssg/content/${selectedFile}`], { directory: "/var/tmp/", superuser: "require" });
-            
+
             let scriptContent = "";
             const proc = cockpit.spawn(["cat", `/var/tmp/${outputFile}`], { superuser: "require" });
-            proc.stream(data => { scriptContent += data; });
+            proc.stream(data => { scriptContent += data });
             await proc;
-            
+
             const blob = new Blob([scriptContent], { type: mimeType });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
@@ -127,7 +127,7 @@ const DownloadButtons: React.FC<{ profileId: string, selectedFile: string }> = (
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
             }, 5000);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error(`Failed to generate ${fixType} script:`, err);
         } finally {
             await cockpit.spawn(["rm", "-f", "tailoring.xml", outputFile], { directory: "/var/tmp/", superuser: "require" }).catch(() => {});

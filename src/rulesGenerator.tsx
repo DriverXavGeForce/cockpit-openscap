@@ -1,0 +1,152 @@
+/*
+ * Copyright (C) 2025 SUSE LLC
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation; either version 2.1 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but
+ * WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with Cockpit; If not, see <http://www.gnu.org/licenses/>.
+ *
+ * To contact SUSE LLC about this file by physical or electronic mail, you may
+ * find current contact information at www.suse.com.
+ */
+
+import React from 'react';
+import { Card, CardBody, CardTitle, Title, Button } from "@patternfly/react-core";
+import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
+
+import { RuleData, RuleDetails } from './types';
+import { renderXMLToReact } from './xmlRenderer';
+
+const parser = new DOMParser();
+
+export function generate_rules(id: string, rulesXML: string, setSelectedRuleDetails: (details: RuleDetails) => void, setIsRuleModalOpen: (isOpen: boolean) => void) {
+    const doc = parser.parseFromString(rulesXML, "application/xml");
+    const getTags = (parent: Element | Document, name: string) => {
+        let els = parent.getElementsByTagNameNS("*", name);
+        if (els.length === 0) els = parent.getElementsByTagName(name);
+        return els;
+    };
+
+    const profiles = getTags(doc, "Profile");
+    let targetProfile: Element | null = profiles.length > 0 ? profiles[0] : null;
+    for (let p = 0; p < profiles.length; p++) {
+        if (profiles[p].getAttribute("id") === id) {
+            targetProfile = profiles[p];
+            break;
+        }
+    }
+
+    const rulesData: RuleData[] = [];
+    if (targetProfile) {
+        const selects = getTags(targetProfile, "select");
+        const allRules = getTags(doc, "Rule");
+
+        for (let k = 0; k < selects.length; k++) {
+            const isSelected = selects[k].getAttribute("selected") === "true";
+            if (!isSelected) continue; // Only show selected rules for "Display rules"
+
+            const ruleId = selects[k].getAttribute("idref");
+            if (ruleId) {
+                for (let j = 0; j < allRules.length; j++) {
+                    const rule = allRules[j];
+                    if (rule.getAttribute("id") === ruleId) {
+                        const severity = rule.getAttribute("severity") || "unknown";
+                        const titleNode = getTags(rule, "title")[0];
+                        const descriptionNode = getTags(rule, "description")[0];
+                        const rationaleNode = getTags(rule, "rationale")[0];
+                        const identNodes = getTags(rule, "ident");
+
+                        const title = titleNode ? titleNode.innerHTML : "";
+                        const ruleDescription = descriptionNode ? renderXMLToReact(descriptionNode.innerHTML) : "";
+                        const ruleRationale = rationaleNode ? renderXMLToReact(rationaleNode.innerHTML) : "";
+
+                        let desc: React.ReactNode = "";
+                        if (descriptionNode) {
+                            desc = ruleDescription;
+                        } else if (rationaleNode) {
+                            desc = ruleRationale;
+                        }
+
+                        const identsList: string[] = [];
+                        for (let i = 0; i < identNodes.length; i++) {
+                            identsList.push(identNodes[i].innerHTML);
+                        }
+                        const idents = identsList.join(", ");
+
+                        rulesData.push({
+                            severity,
+                            element:
+    <Tr key={ ruleId }>
+        <Td>
+            <Button
+                variant="link" isInline onClick={() => {
+                    setSelectedRuleDetails({
+                        id: ruleId,
+                        title,
+                        rationale: ruleRationale,
+                        description: ruleDescription,
+                        severity,
+                        result: "N/A (Rules Display)",
+                        idents
+                    });
+                    setIsRuleModalOpen(true);
+                }}
+            >
+                <strong>{ title }</strong>
+            </Button>
+            <br />
+            { desc }
+        </Td>
+        <Td width={15}>
+            { idents }
+        </Td>
+        <Td width={10}>
+            { severity }
+        </Td>
+    </Tr>
+                        });
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    const severityOrder: { [key: string]: number } = { high: 4, medium: 3, low: 2, info: 1, unknown: 0 };
+    rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
+
+    return (
+        <Card key="viewReport-card">
+            {targetProfile && <CardTitle sizes="md">{ getTags(targetProfile, "title")[0]?.innerHTML }</CardTitle>}
+            {targetProfile && <CardBody key="viewReport-cardbody-desc">{ getTags(targetProfile, "description")[0]?.innerHTML }</CardBody>}
+            <CardBody key="viewReport-cardbody">
+                <Table key="viewReport-table">
+                    <Thead>
+                        <Tr>
+                            <Th>
+                                <Title headingLevel="h3" size="md">Rule</Title>
+                            </Th>
+                            <Th width={15}>
+                                <Title headingLevel="h3" size="md">Identifiers</Title>
+                            </Th>
+                            <Th width={10}>
+                                <Title headingLevel="h3" size="md">Severity</Title>
+                            </Th>
+                        </Tr>
+                    </Thead>
+                    <Tbody>
+                        { rulesData.map(item => item.element) }
+                    </Tbody>
+                </Table>
+            </CardBody>
+        </Card>
+    );
+}

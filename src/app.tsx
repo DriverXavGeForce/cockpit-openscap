@@ -25,6 +25,7 @@ import cockpit from 'cockpit';
 import { listProfiles, determineFileName } from './utils';
 import { generateHTMLreport } from './reportGenerator';
 import { generate_remediation } from './remediationGenerator';
+import { generate_rules } from './rulesGenerator';
 import { RuleDetails } from './types';
 
 const _ = cockpit.gettext;
@@ -111,6 +112,23 @@ export const Application = () => {
                 });
     }
 
+    async function run_display_rules(id: string, file_name: string) {
+        setReportHTML(loadingSpinner());
+        await cockpit.file("/usr/share/xml/scap/ssg/content/" + file_name).read()
+                .then((rulesContent) => {
+                    setReportHTML(generate_rules(id, rulesContent, setSelectedRuleDetails, setIsRuleModalOpen));
+                })
+                .catch(() => {
+                    setReportHTML(
+                        <Card>
+                            <CardBody>
+                                <Alert variant="danger" isInline title="Failed to load rules content" ouiaId="DangerAlert" />
+                            </CardBody>
+                        </Card>
+                    );
+                });
+    }
+
     return (
         <Page sidebar={emptySidebar}>
             <PageSection>
@@ -149,6 +167,14 @@ export const Application = () => {
                                         onClick={() => run_remediation(selectedProfile, selectedFile)}
                                     >
                                         Remediation
+                                    </Button>
+                                </FlexItem>
+                                <FlexItem>
+                                    <Button
+                                        variant="secondary" id="display-rules-button"
+                                        onClick={() => run_display_rules(selectedProfile, selectedFile)}
+                                    >
+                                        Display rules
                                     </Button>
                                 </FlexItem>
                             </Flex>
