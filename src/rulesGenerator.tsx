@@ -19,13 +19,29 @@
  */
 
 import React from 'react';
-import { Card, CardBody, CardTitle, Title, Button } from "@patternfly/react-core";
+import { Card, CardBody, CardTitle, Title, Button, Label } from "@patternfly/react-core";
 import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
+import { ExclamationCircleIcon, ExclamationTriangleIcon, InfoCircleIcon, QuestionCircleIcon } from "@patternfly/react-icons";
 
 import { RuleData, RuleDetails } from './types';
 import { renderXMLToReact } from './xmlRenderer';
 
 const parser = new DOMParser();
+
+export const SeverityLabel = ({ severity }: { severity: string }) => {
+    switch (severity.toLowerCase()) {
+    case 'high':
+        return <Label color="red" icon={<ExclamationCircleIcon />}>High</Label>;
+    case 'medium':
+        return <Label color="orange" icon={<ExclamationTriangleIcon />}>Medium</Label>;
+    case 'low':
+        return <Label color="blue" icon={<InfoCircleIcon />}>Low</Label>;
+    case 'info':
+        return <Label color="blue" icon={<InfoCircleIcon />}>Info</Label>;
+    default:
+        return <Label color="grey" icon={<QuestionCircleIcon />}>{severity}</Label>;
+    }
+};
 
 export function generate_rules(id: string, rulesXML: string, setSelectedRuleDetails: (details: RuleDetails) => void, setIsRuleModalOpen: (isOpen: boolean) => void) {
     const doc = parser.parseFromString(rulesXML, "application/xml");
@@ -109,7 +125,7 @@ export function generate_rules(id: string, rulesXML: string, setSelectedRuleDeta
             { idents }
         </Td>
         <Td width={10}>
-            { severity }
+            <SeverityLabel severity={severity} />
         </Td>
     </Tr>
                         });

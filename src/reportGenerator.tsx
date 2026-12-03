@@ -24,6 +24,7 @@ import { Table, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 import { CheckCircleIcon, ExclamationCircleIcon } from "@patternfly/react-icons";
 import { RuleData, RuleDetails } from './types';
 import { renderXMLToReact } from './xmlRenderer';
+import { SeverityLabel } from './rulesGenerator';
 
 const parser = new DOMParser();
 
@@ -148,7 +149,7 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
             <Button
                 variant="link" isInline onClick={() => {
                     setSelectedRuleDetails({
-                        id: ruleId,
+                        id: ruleId as string,
                         title: ruleTitle,
                         rationale: ruleRationale,
                         description: ruleDescription,
@@ -164,7 +165,7 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
             <br />
             { ruleRationale }
         </Td>
-        <Td> { severity } </Td>
+        <Td> <SeverityLabel severity={severity} /> </Td>
         <Td>
             { ruleResult === "pass" && <Icon status="success" style={{ marginRight: '8px' }}><CheckCircleIcon /></Icon> }
             { ruleResult === "fail" && <Icon status="danger" style={{ marginRight: '8px' }}><ExclamationCircleIcon /></Icon> }

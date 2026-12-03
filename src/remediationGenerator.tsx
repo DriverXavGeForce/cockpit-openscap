@@ -25,6 +25,7 @@ import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 import cockpit from 'cockpit';
 import { RuleData } from './types';
 import { renderXMLToReact } from './xmlRenderer';
+import { SeverityLabel } from './rulesGenerator';
 
 const parser = new DOMParser();
 
@@ -246,7 +247,7 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
             { desc }
         </Td>
         <Td width={10}>
-            { severity }
+            <SeverityLabel severity={severity} />
         </Td>
         <Td width={15}>
             { defaultValue && <TextInput id={ `text-${ruleId}` } data-varid={ inputVarId } type="text" aria-label="Rule value" defaultValue={ defaultValue } /> }

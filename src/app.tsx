@@ -25,7 +25,7 @@ import cockpit from 'cockpit';
 import { listProfiles, determineFileName } from './utils';
 import { generateHTMLreport } from './reportGenerator';
 import { generate_remediation } from './remediationGenerator';
-import { generate_rules } from './rulesGenerator';
+import { generate_rules, SeverityLabel } from './rulesGenerator';
 import { RuleDetails } from './types';
 
 const _ = cockpit.gettext;
@@ -208,7 +208,7 @@ export const Application = () => {
                         )}
 
                         <dt>Severity</dt>
-                        <dd>{selectedRuleDetails.severity}</dd>
+                        <dd><SeverityLabel severity={selectedRuleDetails.severity} /></dd>
 
                         <dt>Result</dt>
                         <dd>{selectedRuleDetails.result}</dd>
