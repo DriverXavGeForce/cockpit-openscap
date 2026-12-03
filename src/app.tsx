@@ -60,7 +60,22 @@ export const Application = () => {
                 .catch(() => setInfo("There was an error running oscap command."));
     }
 
+    const checkProfileSelected = (id: string) => {
+        if (id === "--Please choose a profile--" || id === "default") {
+            setReportHTML(
+                <Card>
+                    <CardBody>
+                        <Alert variant="danger" isInline title={_("Please choose a profile")} ouiaId="DangerAlert" />
+                    </CardBody>
+                </Card>
+            );
+            return false;
+        }
+        return true;
+    };
+
     async function run_benchmark(id: string, file_name: string) {
+        if (!checkProfileSelected(id)) return;
         setReportHTML(loadingSpinner());
         await cockpit.spawn(["oscap", "xccdf", "eval", "--profile", id, "--results", "report.xml", "--report", "report.html", "/usr/share/xml/scap/ssg/content/" + file_name], { directory: "/var/tmp/", superuser: "require" })
                 .catch(() => { /* expected to fail if vulnerabilities are found */ });
@@ -96,6 +111,7 @@ export const Application = () => {
     };
 
     async function run_remediation(id: string, file_name: string) {
+        if (!checkProfileSelected(id)) return;
         setReportHTML(loadingSpinner());
         await cockpit.file("/usr/share/xml/scap/ssg/content/" + file_name).read()
                 .then((rulesContent) => {
@@ -113,6 +129,7 @@ export const Application = () => {
     }
 
     async function run_display_rules(id: string, file_name: string) {
+        if (!checkProfileSelected(id)) return;
         setReportHTML(loadingSpinner());
         await cockpit.file("/usr/share/xml/scap/ssg/content/" + file_name).read()
                 .then((rulesContent) => {
