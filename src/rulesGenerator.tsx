@@ -21,7 +21,7 @@
 import React from 'react';
 import { Card, CardBody, CardTitle, Title, Button, Label } from "@patternfly/react-core";
 import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
-import { ExclamationCircleIcon, ExclamationTriangleIcon, InfoCircleIcon, QuestionCircleIcon } from "@patternfly/react-icons";
+import { ExclamationCircleIcon, ExclamationTriangleIcon, InfoCircleIcon, QuestionCircleIcon, CheckCircleIcon, MinusCircleIcon } from "@patternfly/react-icons";
 
 import { RuleData, RuleDetails } from './types';
 import { renderXMLToReact } from './xmlRenderer';
@@ -40,6 +40,28 @@ export const SeverityLabel = ({ severity }: { severity: string }) => {
         return <Label color="blue" icon={<InfoCircleIcon />}>Info</Label>;
     default:
         return <Label color="grey" icon={<QuestionCircleIcon />}>{severity}</Label>;
+    }
+};
+
+export const ResultLabel = ({ result }: { result: string }) => {
+    const res = result.toLowerCase();
+    switch (res) {
+    case 'pass':
+    case 'fixed':
+        return <Label color="green" icon={<CheckCircleIcon />}>{result}</Label>;
+    case 'fail':
+        return <Label color="red" icon={<ExclamationCircleIcon />}>{result}</Label>;
+    case 'error':
+        return <Label color="red" icon={<ExclamationTriangleIcon />}>{result}</Label>;
+    case 'notapplicable':
+    case 'notchecked':
+    case 'notselected':
+        return <Label color="grey" icon={<MinusCircleIcon />}>{result}</Label>;
+    default:
+        if (res.includes('n/a')) {
+            return <Label color="grey">{result}</Label>;
+        }
+        return <Label color="grey" icon={<QuestionCircleIcon />}>{result}</Label>;
     }
 };
 
