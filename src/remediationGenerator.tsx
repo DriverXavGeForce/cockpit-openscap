@@ -242,12 +242,12 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
                             severity,
                             element:
     <Tr key={ ruleId }>
+        <Td width={10}>
+            <SeverityLabel severity={severity} />
+        </Td>
         <Td>
             <strong>{ title }</strong> <br />
             { desc }
-        </Td>
-        <Td width={10}>
-            <SeverityLabel severity={severity} />
         </Td>
         <Td width={15}>
             { defaultValue && <TextInput id={ `text-${ruleId}` } data-varid={ inputVarId } type="text" aria-label="Rule value" defaultValue={ defaultValue } /> }
@@ -278,11 +278,11 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
                 <Table key="viewReport-table">
                     <Thead>
                         <Tr>
-                            <Th>
-                                <Title headingLevel="h3" size="md">Rule</Title>
-                            </Th>
                             <Th width={10}>
                                 <Title headingLevel="h3" size="md">Severity</Title>
+                            </Th>
+                            <Th>
+                                <Title headingLevel="h3" size="md">Rule</Title>
                             </Th>
                             <Th width={15}>
                                 <Title headingLevel="h3" size="md">Value</Title>

@@ -103,11 +103,11 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                     <Table>
                         <Tbody key="viewReport-body">
                             <Tr key="viewReport-title">
-                                <Th>
-                                    <Title headingLevel="h3" size="md">Rule</Title>
-                                </Th>
                                 <Th width={10}>
                                     <Title headingLevel="h3" size="md">Severity</Title>
+                                </Th>
+                                <Th>
+                                    <Title headingLevel="h3" size="md">Rule</Title>
                                 </Th>
                                 <Th width={10}>
                                     <Title headingLevel="h3" size="md">Status</Title>
@@ -144,6 +144,7 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                                                                 severity,
                                                                 element:
     <Tr key={ ruleId as string }>
+        <Td> <SeverityLabel severity={severity} /> </Td>
         <Td>
             <Button
                 variant="link" isInline onClick={() => {
@@ -164,7 +165,6 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
             <br />
             { ruleRationale }
         </Td>
-        <Td> <SeverityLabel severity={severity} /> </Td>
         <Td>
             <ResultLabel result={ruleResult} />
         </Td>

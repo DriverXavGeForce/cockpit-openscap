@@ -123,6 +123,9 @@ export function generate_rules(id: string, rulesXML: string, setSelectedRuleDeta
                             severity,
                             element:
     <Tr key={ ruleId }>
+        <Td width={10}>
+            <SeverityLabel severity={severity} />
+        </Td>
         <Td>
             <Button
                 variant="link" isInline onClick={() => {
@@ -146,9 +149,6 @@ export function generate_rules(id: string, rulesXML: string, setSelectedRuleDeta
         <Td width={15}>
             { idents }
         </Td>
-        <Td width={10}>
-            <SeverityLabel severity={severity} />
-        </Td>
     </Tr>
                         });
                         break;
@@ -169,14 +169,14 @@ export function generate_rules(id: string, rulesXML: string, setSelectedRuleDeta
                 <Table key="viewReport-table">
                     <Thead>
                         <Tr>
+                            <Th width={10}>
+                                <Title headingLevel="h3" size="md">Severity</Title>
+                            </Th>
                             <Th>
                                 <Title headingLevel="h3" size="md">Rule</Title>
                             </Th>
                             <Th width={15}>
                                 <Title headingLevel="h3" size="md">Identifiers</Title>
-                            </Th>
-                            <Th width={10}>
-                                <Title headingLevel="h3" size="md">Severity</Title>
                             </Th>
                         </Tr>
                     </Thead>
