@@ -1,11 +1,10 @@
 # OpenSCAP German translations
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: openscap 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-03-09 16:09+0100\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-03 18:05+0100\n"
+"PO-Revision-Date: 2026-12-03 17:53+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: de\n"
@@ -14,26 +13,160 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1\n"
 
-#: src/index.html:20
+#: src/app.tsx:167
+msgid "--Please choose a profile--"
+msgstr "--Bitte wählen Sie ein Profil--"
+
+#: src/index.html:25 src/app.tsx:208
 msgid "Cockpit OpenSCAP"
 msgstr "Cockpit OpenSCAP"
 
-#: src/app.jsx:43
-msgid "Running on $0"
-msgstr "Läuft auf $0"
+#: src/app.tsx:238
+msgid "Description"
+msgstr "Beschreibung"
 
-#: org.cockpit-project.openscap.metainfo.xml:6
-msgid "Scaffolding for a cockpit module"
-msgstr "Gerüst für ein Cockpit-Modul"
+#: src/app.tsx:194
+msgid "Display rules"
+msgstr "Regeln anzeigen"
 
-#: org.cockpit-project.openscap.metainfo.xml:8
-msgid "Scaffolding for a cockpit module."
-msgstr "Gerüst für ein Cockpit-Modul."
+#: src/reportGenerator.tsx:90
+msgid "Download HTML report"
+msgstr "HTML-Bericht herunterladen"
 
-#: src/manifest.json:0 org.cockpit-project.openscap.metainfo.xml:5
+#: src/remediationGenerator.tsx:155
+msgid "Download ansible remediation playbook"
+msgstr "Ansible-Remediation-Playbook herunterladen"
+
+#: src/remediationGenerator.tsx:150
+msgid "Download bash remediation script"
+msgstr "Bash-Remediation-Skript herunterladen"
+
+#: src/remediationGenerator.tsx:145
+msgid "Download tayloring file"
+msgstr "Anpassungsdatei herunterladen"
+
+#: src/remediationGenerator.tsx:292
+msgid "Enable"
+msgstr "Aktivieren"
+
+#: src/app.tsx:124 src/app.tsx:142
+msgid "Failed to load rules content"
+msgstr "Regelinhalt konnte nicht geladen werden"
+
+#: src/rulesGenerator.tsx:36
+msgid "High"
+msgstr "Hoch"
+
+#: src/rulesGenerator.tsx:181
+msgid "Identifiers"
+msgstr "Kennungen"
+
+#: src/app.tsx:222
+msgid "Identifiers (CCE/CVE)"
+msgstr "Kennungen (CCE/CVE)"
+
+#: src/rulesGenerator.tsx:42
+msgid "Info"
+msgstr "Info"
+
+#: src/rulesGenerator.tsx:40
+msgid "Low"
+msgstr "Niedrig"
+
+#: src/rulesGenerator.tsx:38
+msgid "Medium"
+msgstr "Mittel"
+
+#: src/rulesGenerator.tsx:140
+msgid "N/A (Rules Display)"
+msgstr "N/V (Regelanzeige)"
+
+#: src/reportGenerator.tsx:37
+msgid "No benchmark result!!!"
+msgstr "Kein Benchmark-Ergebnis!!!"
+
+#: src/manifest.json:0 org.cockpit_project.openscap.metainfo.xml:5
 msgid "OpenSCAP"
 msgstr "OpenSCAP"
 
-#: src/app.jsx:29
-msgid "Unknown"
-msgstr "Unbekannt"
+#: org.cockpit_project.openscap.metainfo.xml:6
+msgid "OpenSCAP cockpit module"
+msgstr "OpenSCAP Cockpit-Modul"
+
+#: src/app.tsx:68
+msgid "Please choose a profile"
+msgstr "Bitte wählen Sie ein Profil"
+
+#: src/app.tsx:106
+msgid "Please wait..."
+msgstr "Bitte warten..."
+
+#: src/app.tsx:233
+msgid "Rationale"
+msgstr "Begründung"
+
+#: src/app.tsx:186
+msgid "Remediation"
+msgstr "Behebung"
+
+#: src/app.tsx:230
+msgid "Result"
+msgstr "Ergebnis"
+
+#: src/reportGenerator.tsx:112 src/rulesGenerator.tsx:178
+#: src/remediationGenerator.tsx:286
+msgid "Rule"
+msgstr "Regel"
+
+#: src/app.tsx:209
+msgid "Rule Details"
+msgstr "Regeldetails"
+
+#: src/app.tsx:217
+msgid "Rule ID"
+msgstr "Regel-ID"
+
+#: src/remediationGenerator.tsx:254
+msgid "Rule value"
+msgstr "Regelwert"
+
+#: src/app.tsx:178
+msgid "Run benchmark"
+msgstr "Benchmark ausführen"
+
+#: src/reportGenerator.tsx:100
+msgid "Score"
+msgstr "Punktzahl"
+
+#: src/app.tsx:165
+msgid "Select a profile"
+msgstr "Wählen Sie ein Profil"
+
+#: src/app.tsx:157
+msgid "Select a profile:"
+msgstr "Wählen Sie ein Profil:"
+
+#: src/reportGenerator.tsx:109 src/app.tsx:227 src/rulesGenerator.tsx:175
+#: src/remediationGenerator.tsx:283
+msgid "Severity"
+msgstr "Schweregrad"
+
+#: src/reportGenerator.tsx:115
+msgid "Status"
+msgstr "Status"
+
+#: src/app.tsx:60
+msgid "There was an error running oscap command."
+msgstr "Fehler beim Ausführen des oscap-Befehls."
+
+#: org.cockpit_project.openscap.metainfo.xml:8
+msgid "This module is an Cockpit OpenSCAP module"
+msgstr "Dieses Modul ist ein Cockpit OpenSCAP-Modul"
+
+#: src/remediationGenerator.tsx:289
+msgid "Value"
+msgstr "Wert"
+
+#: src/reportGenerator.tsx:69
+msgid "View HTML report"
+msgstr "HTML-Bericht anzeigen"

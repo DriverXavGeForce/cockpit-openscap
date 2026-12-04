@@ -24,15 +24,17 @@ import { Table, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 import { RuleData, RuleDetails } from './types';
 import { renderXMLToReact } from './xmlRenderer';
 import { SeverityLabel, ResultLabel } from './rulesGenerator';
+import cockpit from 'cockpit';
 
 const parser = new DOMParser();
+const _ = cockpit.gettext;
 
 export function generateHTMLreport(XMLReport: string | null, selectedProfile: string, setSelectedRuleDetails: (details: RuleDetails) => void, setIsRuleModalOpen: (isOpen: boolean) => void, htmlReportStr = "") {
     if (XMLReport === null) {
         return (
             <Card>
                 <CardBody>
-                    <Alert variant="danger" isInline title="No benchmark result!!!" ouiaId="DangerAlert" />
+                    <Alert variant="danger" isInline title={_("No benchmark result!!!")} ouiaId="DangerAlert" />
                 </CardBody>
             </Card>
         );
@@ -64,7 +66,7 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                                         target="_blank"
                                         rel="noopener noreferrer"
                                     >
-                                        View HTML report
+                                        {_("View HTML report")}
                                     </Button>
                                 </FlexItem>
                                 <FlexItem>
@@ -85,7 +87,7 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                                             }, 5000);
                                         }}
                                     >
-                                        Download HTML report
+                                        {_("Download HTML report")}
                                     </Button>
                                 </FlexItem>
                             </>
@@ -95,7 +97,7 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                 <CardBody>
                     <Flex alignItems={{ default: 'alignItemsCenter' }}>
                         <FlexItem grow={{ default: 'grow' }}>
-                            <Progress className="scap-score-progress" value={ isNaN(scoreValue) ? 0 : scoreValue } title="Score" measureLocation={ProgressMeasureLocation.inside} />
+                            <Progress className="scap-score-progress" value={ isNaN(scoreValue) ? 0 : scoreValue } title={_("Score")} measureLocation={ProgressMeasureLocation.inside} />
                         </FlexItem>
                     </Flex>
                 </CardBody>
@@ -104,13 +106,13 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                         <Tbody key="viewReport-body">
                             <Tr key="viewReport-title">
                                 <Th width={10}>
-                                    <Title headingLevel="h3" size="md">Severity</Title>
+                                    <Title headingLevel="h3" size="md">{_("Severity")}</Title>
                                 </Th>
                                 <Th>
-                                    <Title headingLevel="h3" size="md">Rule</Title>
+                                    <Title headingLevel="h3" size="md">{_("Rule")}</Title>
                                 </Th>
                                 <Th width={10}>
-                                    <Title headingLevel="h3" size="md">Status</Title>
+                                    <Title headingLevel="h3" size="md">{_("Status")}</Title>
                                 </Th>
                             </Tr>
                             { (function() {

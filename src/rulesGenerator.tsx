@@ -22,22 +22,24 @@ import React from 'react';
 import { Card, CardBody, CardTitle, Title, Button, Label } from "@patternfly/react-core";
 import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 import { ExclamationCircleIcon, ExclamationTriangleIcon, InfoCircleIcon, QuestionCircleIcon, CheckCircleIcon, MinusCircleIcon } from "@patternfly/react-icons";
+import cockpit from 'cockpit';
 
 import { RuleData, RuleDetails } from './types';
 import { renderXMLToReact } from './xmlRenderer';
 
 const parser = new DOMParser();
+const _ = cockpit.gettext;
 
 export const SeverityLabel = ({ severity }: { severity: string }) => {
     switch (severity.toLowerCase()) {
     case 'high':
-        return <Label color="red" icon={<ExclamationCircleIcon />}>High</Label>;
+        return <Label color="red" icon={<ExclamationCircleIcon />}>{_("High")}</Label>;
     case 'medium':
-        return <Label color="orange" icon={<ExclamationTriangleIcon />}>Medium</Label>;
+        return <Label color="orange" icon={<ExclamationTriangleIcon />}>{_("Medium")}</Label>;
     case 'low':
-        return <Label color="blue" icon={<InfoCircleIcon />}>Low</Label>;
+        return <Label color="blue" icon={<InfoCircleIcon />}>{_("Low")}</Label>;
     case 'info':
-        return <Label color="blue" icon={<InfoCircleIcon />}>Info</Label>;
+        return <Label color="blue" icon={<InfoCircleIcon />}>{_("Info")}</Label>;
     default:
         return <Label color="grey" icon={<QuestionCircleIcon />}>{severity}</Label>;
     }
@@ -135,7 +137,7 @@ export function generate_rules(id: string, rulesXML: string, setSelectedRuleDeta
                         rationale: ruleRationale,
                         description: ruleDescription,
                         severity,
-                        result: "N/A (Rules Display)",
+                        result: _("N/A (Rules Display)"),
                         idents
                     });
                     setIsRuleModalOpen(true);
@@ -170,13 +172,13 @@ export function generate_rules(id: string, rulesXML: string, setSelectedRuleDeta
                     <Thead>
                         <Tr>
                             <Th width={10}>
-                                <Title headingLevel="h3" size="md">Severity</Title>
+                                <Title headingLevel="h3" size="md">{_("Severity")}</Title>
                             </Th>
                             <Th>
-                                <Title headingLevel="h3" size="md">Rule</Title>
+                                <Title headingLevel="h3" size="md">{_("Rule")}</Title>
                             </Th>
                             <Th width={15}>
-                                <Title headingLevel="h3" size="md">Identifiers</Title>
+                                <Title headingLevel="h3" size="md">{_("Identifiers")}</Title>
                             </Th>
                         </Tr>
                     </Thead>

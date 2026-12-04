@@ -33,8 +33,8 @@ const emptySidebar = <PageSidebar isSidebarOpen={false} />;
 
 export const Application = () => {
     const [info, setInfo] = React.useState("");
-    const [selectedProfile, setSelectedProfile] = React.useState("--Please choose a profile--");
-    const [selectedFile, setSelectedFile] = React.useState("--Please choose a file--");
+    const [selectedProfile, setSelectedProfile] = React.useState("default");
+    const [selectedFile, setSelectedFile] = React.useState("");
     const [reportHTML, setReportHTML] = React.useState<React.ReactNode>("");
     const [isRuleModalOpen, setIsRuleModalOpen] = React.useState(false);
     const [selectedRuleDetails, setSelectedRuleDetails] = React.useState<RuleDetails | null>(null);
@@ -57,11 +57,11 @@ export const Application = () => {
     async function run_info(file_name: string) {
         await cockpit.spawn(["oscap", "info", "--profiles", "/usr/share/xml/scap/ssg/content/" + file_name])
                 .then(stdout => setInfo(stdout))
-                .catch(() => setInfo("There was an error running oscap command."));
+                .catch(() => setInfo(_("There was an error running oscap command.")));
     }
 
     const checkProfileSelected = (id: string) => {
-        if (id === "--Please choose a profile--" || id === "default") {
+        if (id === "default") {
             setReportHTML(
                 <Card>
                     <CardBody>
@@ -121,7 +121,7 @@ export const Application = () => {
                     setReportHTML(
                         <Card>
                             <CardBody>
-                                <Alert variant="danger" isInline title="Failed to load rules content" ouiaId="DangerAlert" />
+                                <Alert variant="danger" isInline title={_("Failed to load rules content")} ouiaId="DangerAlert" />
                             </CardBody>
                         </Card>
                     );
@@ -139,7 +139,7 @@ export const Application = () => {
                     setReportHTML(
                         <Card>
                             <CardBody>
-                                <Alert variant="danger" isInline title="Failed to load rules content" ouiaId="DangerAlert" />
+                                <Alert variant="danger" isInline title={_("Failed to load rules content")} ouiaId="DangerAlert" />
                             </CardBody>
                         </Card>
                     );
@@ -154,7 +154,7 @@ export const Application = () => {
                         <CardBody>
                             <Flex alignItems={{ default: 'alignItemsCenter' }}>
                                 <FlexItem>
-                                    <Title headingLevel="h2" size="md">Select a profile:</Title>
+                                    <Title headingLevel="h2" size="md">{_("Select a profile:")}</Title>
                                 </FlexItem>
                                 <FlexItem grow={{ default: 'grow' }}>
                                     <FormSelect
@@ -162,9 +162,9 @@ export const Application = () => {
                                         key="profile-select"
                                         value={ selectedProfile }
                                         onChange={ (_event, value) => setSelectedProfile(value) }
-                                        aria-label="Select a profile"
+                                        aria-label={_("Select a profile")}
                                     >
-                                        <FormSelectOption key="default" value="default" label="--Please choose a profile--" />
+                                        <FormSelectOption key="default" value="default" label={_("--Please choose a profile--")} />
                                         {profiles.map(profile => (
                                             <FormSelectOption key={ profile[0] } value={ profile[0] } label={ profile[1] } />
                                         ))}
@@ -175,7 +175,7 @@ export const Application = () => {
                                         variant="primary" id="bench-button"
                                         onClick={() => run_benchmark(selectedProfile, selectedFile)}
                                     >
-                                        Run benchmark
+                                        {_("Run benchmark")}
                                     </Button>
                                 </FlexItem>
                                 <FlexItem>
@@ -183,7 +183,7 @@ export const Application = () => {
                                         variant="secondary" id="remediation-button"
                                         onClick={() => run_remediation(selectedProfile, selectedFile)}
                                     >
-                                        Remediation
+                                        {_("Remediation")}
                                     </Button>
                                 </FlexItem>
                                 <FlexItem>
@@ -191,7 +191,7 @@ export const Application = () => {
                                         variant="secondary" id="display-rules-button"
                                         onClick={() => run_display_rules(selectedProfile, selectedFile)}
                                     >
-                                        Display rules
+                                        {_("Display rules")}
                                     </Button>
                                 </FlexItem>
                             </Flex>
@@ -205,8 +205,8 @@ export const Application = () => {
                 <AboutModal
                     isOpen={isRuleModalOpen}
                     onClose={() => setIsRuleModalOpen(false)}
-                    trademark="Cockpit OpenSCAP"
-                    productName="Rule Details"
+                    trademark={_("Cockpit OpenSCAP")}
+                    productName={_("Rule Details")}
                     brandImageSrc=""
                     brandImageAlt=""
                 >
@@ -214,28 +214,28 @@ export const Application = () => {
                         {selectedRuleDetails.title}
                     </Title>
                     <dl>
-                        <dt>Rule ID</dt>
+                        <dt>{_("Rule ID")}</dt>
                         <dd style={{ wordBreak: 'break-all' }}>{selectedRuleDetails.id}</dd>
 
                         {selectedRuleDetails.idents && (
                             <>
-                                <dt>Identifiers (CCE/CVE)</dt>
+                                <dt>{_("Identifiers (CCE/CVE)")}</dt>
                                 <dd style={{ wordBreak: 'break-all' }}>{selectedRuleDetails.idents}</dd>
                             </>
                         )}
 
-                        <dt>Severity</dt>
+                        <dt>{_("Severity")}</dt>
                         <dd><SeverityLabel severity={selectedRuleDetails.severity} /></dd>
 
-                        <dt>Result</dt>
+                        <dt>{_("Result")}</dt>
                         <dd><ResultLabel result={selectedRuleDetails.result} /></dd>
 
-                        <dt>Rationale</dt>
+                        <dt>{_("Rationale")}</dt>
                         <dd>{selectedRuleDetails.rationale}</dd>
 
                         {selectedRuleDetails.description && (
                             <>
-                                <dt>Description</dt>
+                                <dt>{_("Description")}</dt>
                                 <dd>{selectedRuleDetails.description}</dd>
                             </>
                         )}

@@ -1,0 +1,172 @@
+# OpenSCAP Japanese translations
+msgid ""
+msgstr ""
+"Project-Id-Version: openscap 1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 18:05+0100\n"
+"PO-Revision-Date: 2026-12-03 17:53+0100\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0\n"
+
+#: src/app.tsx:167
+msgid "--Please choose a profile--"
+msgstr "--プロファイルを選択してください--"
+
+#: src/index.html:25 src/app.tsx:208
+msgid "Cockpit OpenSCAP"
+msgstr "Cockpit OpenSCAP"
+
+#: src/app.tsx:238
+msgid "Description"
+msgstr "説明"
+
+#: src/app.tsx:194
+msgid "Display rules"
+msgstr "ルールを表示"
+
+#: src/reportGenerator.tsx:90
+msgid "Download HTML report"
+msgstr "HTMLレポートをダウンロード"
+
+#: src/remediationGenerator.tsx:155
+msgid "Download ansible remediation playbook"
+msgstr "Ansible修復プレイブックをダウンロード"
+
+#: src/remediationGenerator.tsx:150
+msgid "Download bash remediation script"
+msgstr "Bash修復スクリプトをダウンロード"
+
+#: src/remediationGenerator.tsx:145
+msgid "Download tayloring file"
+msgstr "テイラリングファイルをダウンロード"
+
+#: src/remediationGenerator.tsx:292
+msgid "Enable"
+msgstr "有効化"
+
+#: src/app.tsx:124 src/app.tsx:142
+msgid "Failed to load rules content"
+msgstr "ルールのコンテンツの読み込みに失敗しました"
+
+#: src/rulesGenerator.tsx:36
+msgid "High"
+msgstr "高"
+
+#: src/rulesGenerator.tsx:181
+msgid "Identifiers"
+msgstr "識別子"
+
+#: src/app.tsx:222
+msgid "Identifiers (CCE/CVE)"
+msgstr "識別子 (CCE/CVE)"
+
+#: src/rulesGenerator.tsx:42
+msgid "Info"
+msgstr "情報"
+
+#: src/rulesGenerator.tsx:40
+msgid "Low"
+msgstr "低"
+
+#: src/rulesGenerator.tsx:38
+msgid "Medium"
+msgstr "中"
+
+#: src/rulesGenerator.tsx:140
+msgid "N/A (Rules Display)"
+msgstr "N/A (ルール表示)"
+
+#: src/reportGenerator.tsx:37
+msgid "No benchmark result!!!"
+msgstr "ベンチマーク結果がありません!!!"
+
+#: src/manifest.json:0 org.cockpit_project.openscap.metainfo.xml:5
+msgid "OpenSCAP"
+msgstr "OpenSCAP"
+
+#: org.cockpit_project.openscap.metainfo.xml:6
+msgid "OpenSCAP cockpit module"
+msgstr "OpenSCAP Cockpit モジュール"
+
+#: src/app.tsx:68
+msgid "Please choose a profile"
+msgstr "プロファイルを選択してください"
+
+#: src/app.tsx:106
+msgid "Please wait..."
+msgstr "お待ちください..."
+
+#: src/app.tsx:233
+msgid "Rationale"
+msgstr "根拠"
+
+#: src/app.tsx:186
+msgid "Remediation"
+msgstr "修復"
+
+#: src/app.tsx:230
+msgid "Result"
+msgstr "結果"
+
+#: src/reportGenerator.tsx:112 src/rulesGenerator.tsx:178
+#: src/remediationGenerator.tsx:286
+msgid "Rule"
+msgstr "ルール"
+
+#: src/app.tsx:209
+msgid "Rule Details"
+msgstr "ルールの詳細"
+
+#: src/app.tsx:217
+msgid "Rule ID"
+msgstr "ルール ID"
+
+#: src/remediationGenerator.tsx:254
+msgid "Rule value"
+msgstr "ルールの値"
+
+#: src/app.tsx:178
+msgid "Run benchmark"
+msgstr "ベンチマークを実行"
+
+#: src/reportGenerator.tsx:100
+msgid "Score"
+msgstr "スコア"
+
+#: src/app.tsx:165
+msgid "Select a profile"
+msgstr "プロファイルを選択"
+
+#: src/app.tsx:157
+msgid "Select a profile:"
+msgstr "プロファイルを選択:"
+
+#: src/reportGenerator.tsx:109 src/app.tsx:227 src/rulesGenerator.tsx:175
+#: src/remediationGenerator.tsx:283
+msgid "Severity"
+msgstr "重要度"
+
+#: src/reportGenerator.tsx:115
+msgid "Status"
+msgstr "ステータス"
+
+#: src/app.tsx:60
+msgid "There was an error running oscap command."
+msgstr "oscap コマンドの実行中にエラーが発生しました。"
+
+#: org.cockpit_project.openscap.metainfo.xml:8
+msgid "This module is an Cockpit OpenSCAP module"
+msgstr "このモジュールは Cockpit OpenSCAP モジュールです"
+
+#: src/remediationGenerator.tsx:289
+msgid "Value"
+msgstr "値"
+
+#: src/reportGenerator.tsx:69
+msgid "View HTML report"
+msgstr "HTML レポートを表示"

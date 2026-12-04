@@ -1,0 +1,172 @@
+# OpenSCAP French translations
+msgid ""
+msgstr ""
+"Project-Id-Version: openscap 1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 18:05+0100\n"
+"PO-Revision-Date: 2026-12-03 17:53+0100\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n > 1\n"
+
+#: src/app.tsx:167
+msgid "--Please choose a profile--"
+msgstr "--Veuillez choisir un profil--"
+
+#: src/index.html:25 src/app.tsx:208
+msgid "Cockpit OpenSCAP"
+msgstr "Cockpit OpenSCAP"
+
+#: src/app.tsx:238
+msgid "Description"
+msgstr "Description"
+
+#: src/app.tsx:194
+msgid "Display rules"
+msgstr "Afficher les règles"
+
+#: src/reportGenerator.tsx:90
+msgid "Download HTML report"
+msgstr "Télécharger le rapport HTML"
+
+#: src/remediationGenerator.tsx:155
+msgid "Download ansible remediation playbook"
+msgstr "Télécharger le playbook de remédiation Ansible"
+
+#: src/remediationGenerator.tsx:150
+msgid "Download bash remediation script"
+msgstr "Télécharger le script de remédiation Bash"
+
+#: src/remediationGenerator.tsx:145
+msgid "Download tayloring file"
+msgstr "Télécharger le fichier de personnalisation"
+
+#: src/remediationGenerator.tsx:292
+msgid "Enable"
+msgstr "Activer"
+
+#: src/app.tsx:124 src/app.tsx:142
+msgid "Failed to load rules content"
+msgstr "Échec du chargement du contenu des règles"
+
+#: src/rulesGenerator.tsx:36
+msgid "High"
+msgstr "Élevé"
+
+#: src/rulesGenerator.tsx:181
+msgid "Identifiers"
+msgstr "Identifiants"
+
+#: src/app.tsx:222
+msgid "Identifiers (CCE/CVE)"
+msgstr "Identifiants (CCE/CVE)"
+
+#: src/rulesGenerator.tsx:42
+msgid "Info"
+msgstr "Info"
+
+#: src/rulesGenerator.tsx:40
+msgid "Low"
+msgstr "Faible"
+
+#: src/rulesGenerator.tsx:38
+msgid "Medium"
+msgstr "Moyen"
+
+#: src/rulesGenerator.tsx:140
+msgid "N/A (Rules Display)"
+msgstr "N/D (Affichage des règles)"
+
+#: src/reportGenerator.tsx:37
+msgid "No benchmark result!!!"
+msgstr "Aucun résultat d'évaluation !!!"
+
+#: src/manifest.json:0 org.cockpit_project.openscap.metainfo.xml:5
+msgid "OpenSCAP"
+msgstr "OpenSCAP"
+
+#: org.cockpit_project.openscap.metainfo.xml:6
+msgid "OpenSCAP cockpit module"
+msgstr "Module cockpit OpenSCAP"
+
+#: src/app.tsx:68
+msgid "Please choose a profile"
+msgstr "Veuillez choisir un profil"
+
+#: src/app.tsx:106
+msgid "Please wait..."
+msgstr "Veuillez patienter..."
+
+#: src/app.tsx:233
+msgid "Rationale"
+msgstr "Justification"
+
+#: src/app.tsx:186
+msgid "Remediation"
+msgstr "Remédiation"
+
+#: src/app.tsx:230
+msgid "Result"
+msgstr "Résultat"
+
+#: src/reportGenerator.tsx:112 src/rulesGenerator.tsx:178
+#: src/remediationGenerator.tsx:286
+msgid "Rule"
+msgstr "Règle"
+
+#: src/app.tsx:209
+msgid "Rule Details"
+msgstr "Détails de la règle"
+
+#: src/app.tsx:217
+msgid "Rule ID"
+msgstr "ID de la règle"
+
+#: src/remediationGenerator.tsx:254
+msgid "Rule value"
+msgstr "Valeur de la règle"
+
+#: src/app.tsx:178
+msgid "Run benchmark"
+msgstr "Lancer l'évaluation"
+
+#: src/reportGenerator.tsx:100
+msgid "Score"
+msgstr "Score"
+
+#: src/app.tsx:165
+msgid "Select a profile"
+msgstr "Sélectionner un profil"
+
+#: src/app.tsx:157
+msgid "Select a profile:"
+msgstr "Sélectionnez un profil :"
+
+#: src/reportGenerator.tsx:109 src/app.tsx:227 src/rulesGenerator.tsx:175
+#: src/remediationGenerator.tsx:283
+msgid "Severity"
+msgstr "Gravité"
+
+#: src/reportGenerator.tsx:115
+msgid "Status"
+msgstr "Statut"
+
+#: src/app.tsx:60
+msgid "There was an error running oscap command."
+msgstr "Une erreur s'est produite lors de l'exécution de la commande oscap."
+
+#: org.cockpit_project.openscap.metainfo.xml:8
+msgid "This module is an Cockpit OpenSCAP module"
+msgstr "Ce module est un module Cockpit OpenSCAP"
+
+#: src/remediationGenerator.tsx:289
+msgid "Value"
+msgstr "Valeur"
+
+#: src/reportGenerator.tsx:69
+msgid "View HTML report"
+msgstr "Voir le rapport HTML"

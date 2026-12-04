@@ -28,6 +28,7 @@ import { renderXMLToReact } from './xmlRenderer';
 import { SeverityLabel } from './rulesGenerator';
 
 const parser = new DOMParser();
+const _ = cockpit.gettext;
 
 const DownloadButtons: React.FC<{ profileId: string, selectedFile: string }> = ({ profileId, selectedFile }) => {
     const [isLoadingTailoring, setIsLoadingTailoring] = React.useState(false);
@@ -141,17 +142,17 @@ const DownloadButtons: React.FC<{ profileId: string, selectedFile: string }> = (
         <Flex alignItems={{ default: 'alignItemsCenter' }}>
             <FlexItem>
                 <Button variant="secondary" isLoading={isLoadingTailoring} onClick={() => generateTailoringFile(profileId)}>
-                    Download tayloring file
+                    {_("Download tayloring file")}
                 </Button>
             </FlexItem>
             <FlexItem>
                 <Button variant="secondary" isLoading={isLoadingBash} onClick={() => generateRemediationScript(profileId, 'bash')}>
-                    Download bash remediation script
+                    {_("Download bash remediation script")}
                 </Button>
             </FlexItem>
             <FlexItem>
                 <Button variant="secondary" isLoading={isLoadingAnsible} onClick={() => generateRemediationScript(profileId, 'ansible')}>
-                    Download ansible remediation playbook
+                    {_("Download ansible remediation playbook")}
                 </Button>
             </FlexItem>
         </Flex>
@@ -250,10 +251,10 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
             { desc }
         </Td>
         <Td width={15}>
-            { defaultValue && <TextInput id={ `text-${ruleId}` } data-varid={ inputVarId } type="text" aria-label="Rule value" defaultValue={ defaultValue } /> }
+            { defaultValue && <TextInput id={ `text-${ruleId}` } data-varid={ inputVarId } type="text" aria-label={_("Rule value")} defaultValue={ defaultValue } /> }
         </Td>
         <Td width={10}>
-            <Checkbox id={ `checkbox-${ruleId}` } aria-label={ title || 'Select rule' } defaultChecked={ isSelected } />
+            <Checkbox id={ `checkbox-${ruleId}` } aria-label={ title || _('Select rule') } defaultChecked={ isSelected } />
         </Td>
     </Tr>
                         });
@@ -279,16 +280,16 @@ export function generate_remediation(id: string, rulesXML: string, selectedFile:
                     <Thead>
                         <Tr>
                             <Th width={10}>
-                                <Title headingLevel="h3" size="md">Severity</Title>
+                                <Title headingLevel="h3" size="md">{_("Severity")}</Title>
                             </Th>
                             <Th>
-                                <Title headingLevel="h3" size="md">Rule</Title>
+                                <Title headingLevel="h3" size="md">{_("Rule")}</Title>
                             </Th>
                             <Th width={15}>
-                                <Title headingLevel="h3" size="md">Value</Title>
+                                <Title headingLevel="h3" size="md">{_("Value")}</Title>
                             </Th>
                             <Th width={10}>
-                                <Title headingLevel="h3" size="md">Enable</Title>
+                                <Title headingLevel="h3" size="md">{_("Enable")}</Title>
                             </Th>
                         </Tr>
                     </Thead>
