@@ -22,107 +22,28 @@ import React from 'react';
 import { Alert, Button, Card, CardBody, EmptyState, Spinner, Title, Gallery, Flex, FlexItem, Page, PageSidebar, PageSection, FormSelect, FormSelectOption, AboutModal } from "@patternfly/react-core";
 
 import cockpit from 'cockpit';
-import { listProfiles, determineFileName } from './utils';
 import { ReportView } from './reportGenerator';
 import { RemediationView } from './remediationGenerator';
 import { RulesView, SeverityLabel, ResultLabel } from './rulesGenerator';
 import { RuleDetails } from './types';
+import { useOscap } from './useOscap';
 
 const _ = cockpit.gettext;
 const emptySidebar = <PageSidebar isSidebarOpen={false} />;
 
-type ViewState =
-    | { type: 'none' }
-    | { type: 'loading' }
-    | { type: 'error', message: string }
-    | { type: 'report', xml: string | null, profileId: string, htmlReportStr: string }
-    | { type: 'remediation', xml: string, profileId: string, selectedFile: string }
-    | { type: 'rules', xml: string, profileId: string };
-
 export const Application = () => {
-    const [info, setInfo] = React.useState("");
     const [selectedProfile, setSelectedProfile] = React.useState("default");
-    const [selectedFile, setSelectedFile] = React.useState("");
-    const [viewState, setViewState] = React.useState<ViewState>({ type: 'none' });
     const [isRuleModalOpen, setIsRuleModalOpen] = React.useState(false);
     const [selectedRuleDetails, setSelectedRuleDetails] = React.useState<RuleDetails | null>(null);
 
-    React.useEffect(() => {
-        cockpit.file("/etc/os-release").read()
-                .then((osReleaseStr) => {
-                    const fileName = determineFileName(osReleaseStr);
-                    setSelectedFile(fileName);
-                    runInfo(fileName);
-                })
-                .catch(() => {
-                    const fileName = "ssg-sle15-ds.xml";
-                    setSelectedFile(fileName);
-                    runInfo(fileName);
-                });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    async function runInfo(fileName: string) {
-        await cockpit.spawn(["oscap", "info", "--profiles", "/usr/share/xml/scap/ssg/content/" + fileName])
-                .then(stdout => setInfo(stdout))
-                .catch(() => setInfo(_("There was an error running oscap command.")));
-    }
-
-    const checkProfileSelected = (id: string) => {
-        if (id === "default") {
-            setViewState({ type: 'error', message: _("Please choose a profile") });
-            return false;
-        }
-        return true;
-    };
-
-    async function runBenchmark(id: string, fileName: string) {
-        if (!checkProfileSelected(id)) return;
-        setViewState({ type: 'loading' });
-        await cockpit.spawn(["oscap", "xccdf", "eval", "--profile", id, "--results", "report.xml", "--report", "report.html", "/usr/share/xml/scap/ssg/content/" + fileName], { directory: "/var/tmp/", superuser: "require" })
-                .catch(() => { /* expected to fail if vulnerabilities are found */ });
-
-        let htmlReportStr = "";
-        await cockpit.file("/var/tmp/report.html").read()
-                .then((content) => { htmlReportStr = content })
-                .catch(() => { /* ignore */ });
-
-        await cockpit.file("/var/tmp/report.xml").read()
-                .then((reportContent) => {
-                    setViewState({ type: 'report', xml: reportContent, profileId: id, htmlReportStr });
-                })
-                .catch(() => {
-                    setViewState({ type: 'report', xml: null, profileId: id, htmlReportStr: "" });
-                });
-        await cockpit.spawn(["rm", "-rf", "report.xml", "report.html"], { directory: "/var/tmp/", superuser: "require" })
-                .catch(() => { /* ignore */ });
-    }
-
-    const profiles = listProfiles(info);
-
-    async function runRemediation(id: string, fileName: string) {
-        if (!checkProfileSelected(id)) return;
-        setViewState({ type: 'loading' });
-        await cockpit.file("/usr/share/xml/scap/ssg/content/" + fileName).read()
-                .then((rulesContent) => {
-                    setViewState({ type: 'remediation', xml: rulesContent, profileId: id, selectedFile: fileName });
-                })
-                .catch(() => {
-                    setViewState({ type: 'error', message: _("Failed to load rules content") });
-                });
-    }
-
-    async function runDisplayRules(id: string, fileName: string) {
-        if (!checkProfileSelected(id)) return;
-        setViewState({ type: 'loading' });
-        await cockpit.file("/usr/share/xml/scap/ssg/content/" + fileName).read()
-                .then((rulesContent) => {
-                    setViewState({ type: 'rules', xml: rulesContent, profileId: id });
-                })
-                .catch(() => {
-                    setViewState({ type: 'error', message: _("Failed to load rules content") });
-                });
-    }
+    const {
+        viewState,
+        selectedFile,
+        profiles,
+        runBenchmark,
+        runRemediation,
+        runDisplayRules
+    } = useOscap();
 
     const renderMainContent = () => {
         switch (viewState.type) {
