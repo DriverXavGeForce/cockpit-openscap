@@ -197,6 +197,33 @@ export const RemediationView: React.FC<RemediationViewProps> = ({ id, rulesXML, 
             }
         }
 
+        const profileSetValuesMap = new Map<string, string>();
+        for (let v = 0; v < profileSetValues.length; v++) {
+            const idref = profileSetValues[v].getAttribute("idref");
+            if (idref) {
+                profileSetValuesMap.set(idref, profileSetValues[v].innerHTML);
+            }
+        }
+
+        const allValuesMap = new Map<string, string>();
+        for (let v = 0; v < allValues.length; v++) {
+            const id = allValues[v].getAttribute("id");
+            if (id) {
+                const valNodes = getTags(allValues[v], "value");
+                let defaultVal = "";
+                for (let vn = 0; vn < valNodes.length; vn++) {
+                    if (!valNodes[vn].getAttribute("selector")) {
+                        defaultVal = valNodes[vn].innerHTML;
+                        break;
+                    }
+                }
+                if (!defaultVal && valNodes.length > 0) {
+                    defaultVal = valNodes[0].innerHTML;
+                }
+                allValuesMap.set(id, defaultVal);
+            }
+        }
+
         for (let j = 0; j < allRules.length; j++) {
             const rule = allRules[j];
             const ruleId = rule.getAttribute("id");
@@ -216,30 +243,10 @@ export const RemediationView: React.FC<RemediationViewProps> = ({ id, rulesXML, 
                     const varId = exports[0].getAttribute("value-id");
                     if (varId) {
                         inputVarId = varId;
-                        let overridden = false;
-                        for (let v = 0; v < profileSetValues.length; v++) {
-                            if (profileSetValues[v].getAttribute("idref") === varId) {
-                                defaultValue = profileSetValues[v].innerHTML;
-                                overridden = true;
-                                break;
-                            }
-                        }
-                        if (!overridden) {
-                            for (let v = 0; v < allValues.length; v++) {
-                                if (allValues[v].getAttribute("id") === varId) {
-                                    const valNodes = getTags(allValues[v], "value");
-                                    for (let vn = 0; vn < valNodes.length; vn++) {
-                                        if (!valNodes[vn].getAttribute("selector")) {
-                                            defaultValue = valNodes[vn].innerHTML;
-                                            break;
-                                        }
-                                    }
-                                    if (!defaultValue && valNodes.length > 0) {
-                                        defaultValue = valNodes[0].innerHTML;
-                                    }
-                                    break;
-                                }
-                            }
+                        if (profileSetValuesMap.has(varId)) {
+                            defaultValue = profileSetValuesMap.get(varId)!;
+                        } else if (allValuesMap.has(varId)) {
+                            defaultValue = allValuesMap.get(varId)!;
                         }
                     }
                 }
