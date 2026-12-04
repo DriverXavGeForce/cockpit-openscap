@@ -159,7 +159,7 @@ const DownloadButtons: React.FC<{ profileId: string, selectedFile: string }> = (
     );
 };
 
-export function generate_remediation(id: string, rulesXML: string, selectedFile: string) {
+export function generateRemediation(id: string, rulesXML: string, selectedFile: string) {
     const doc = parser.parseFromString(rulesXML, "application/xml");
     const getTags = (parent: Element | Document, name: string) => {
         let els = parent.getElementsByTagNameNS("*", name);

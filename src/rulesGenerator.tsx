@@ -67,7 +67,7 @@ export const ResultLabel = ({ result }: { result: string }) => {
     }
 };
 
-export function generate_rules(id: string, rulesXML: string, setSelectedRuleDetails: (details: RuleDetails) => void, setIsRuleModalOpen: (isOpen: boolean) => void) {
+export function generateRules(id: string, rulesXML: string, setSelectedRuleDetails: (details: RuleDetails) => void, setIsRuleModalOpen: (isOpen: boolean) => void) {
     const doc = parser.parseFromString(rulesXML, "application/xml");
     const getTags = (parent: Element | Document, name: string) => {
         let els = parent.getElementsByTagNameNS("*", name);

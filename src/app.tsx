@@ -24,8 +24,8 @@ import { Alert, Button, Card, CardBody, EmptyState, Spinner, Title, Gallery, Fle
 import cockpit from 'cockpit';
 import { listProfiles, determineFileName } from './utils';
 import { generateHTMLreport } from './reportGenerator';
-import { generate_remediation } from './remediationGenerator';
-import { generate_rules, SeverityLabel, ResultLabel } from './rulesGenerator';
+import { generateRemediation } from './remediationGenerator';
+import { generateRules, SeverityLabel, ResultLabel } from './rulesGenerator';
 import { RuleDetails } from './types';
 
 const _ = cockpit.gettext;
@@ -44,18 +44,18 @@ export const Application = () => {
                 .then((osReleaseStr) => {
                     const fileName = determineFileName(osReleaseStr);
                     setSelectedFile(fileName);
-                    run_info(fileName);
+                    runInfo(fileName);
                 })
                 .catch(() => {
                     const fileName = "ssg-sle15-ds.xml";
                     setSelectedFile(fileName);
-                    run_info(fileName);
+                    runInfo(fileName);
                 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    async function run_info(file_name: string) {
-        await cockpit.spawn(["oscap", "info", "--profiles", "/usr/share/xml/scap/ssg/content/" + file_name])
+    async function runInfo(fileName: string) {
+        await cockpit.spawn(["oscap", "info", "--profiles", "/usr/share/xml/scap/ssg/content/" + fileName])
                 .then(stdout => setInfo(stdout))
                 .catch(() => setInfo(_("There was an error running oscap command.")));
     }
@@ -74,10 +74,10 @@ export const Application = () => {
         return true;
     };
 
-    async function run_benchmark(id: string, file_name: string) {
+    async function runBenchmark(id: string, fileName: string) {
         if (!checkProfileSelected(id)) return;
         setReportHTML(loadingSpinner());
-        await cockpit.spawn(["oscap", "xccdf", "eval", "--profile", id, "--results", "report.xml", "--report", "report.html", "/usr/share/xml/scap/ssg/content/" + file_name], { directory: "/var/tmp/", superuser: "require" })
+        await cockpit.spawn(["oscap", "xccdf", "eval", "--profile", id, "--results", "report.xml", "--report", "report.html", "/usr/share/xml/scap/ssg/content/" + fileName], { directory: "/var/tmp/", superuser: "require" })
                 .catch(() => { /* expected to fail if vulnerabilities are found */ });
 
         let htmlReportStr = "";
@@ -110,12 +110,12 @@ export const Application = () => {
         );
     };
 
-    async function run_remediation(id: string, file_name: string) {
+    async function runRemediation(id: string, fileName: string) {
         if (!checkProfileSelected(id)) return;
         setReportHTML(loadingSpinner());
-        await cockpit.file("/usr/share/xml/scap/ssg/content/" + file_name).read()
+        await cockpit.file("/usr/share/xml/scap/ssg/content/" + fileName).read()
                 .then((rulesContent) => {
-                    setReportHTML(generate_remediation(id, rulesContent, file_name));
+                    setReportHTML(generateRemediation(id, rulesContent, fileName));
                 })
                 .catch(() => {
                     setReportHTML(
@@ -128,12 +128,12 @@ export const Application = () => {
                 });
     }
 
-    async function run_display_rules(id: string, file_name: string) {
+    async function runDisplayRules(id: string, fileName: string) {
         if (!checkProfileSelected(id)) return;
         setReportHTML(loadingSpinner());
-        await cockpit.file("/usr/share/xml/scap/ssg/content/" + file_name).read()
+        await cockpit.file("/usr/share/xml/scap/ssg/content/" + fileName).read()
                 .then((rulesContent) => {
-                    setReportHTML(generate_rules(id, rulesContent, setSelectedRuleDetails, setIsRuleModalOpen));
+                    setReportHTML(generateRules(id, rulesContent, setSelectedRuleDetails, setIsRuleModalOpen));
                 })
                 .catch(() => {
                     setReportHTML(
@@ -160,36 +160,39 @@ export const Application = () => {
                                     <FormSelect
                                         id="profile"
                                         key="profile-select"
-                                        value={ selectedProfile }
-                                        onChange={ (_event, value) => setSelectedProfile(value) }
+                                        value={selectedProfile}
+                                        onChange={(_event, value) => setSelectedProfile(value)}
                                         aria-label={_("Select a profile")}
                                     >
                                         <FormSelectOption key="default" value="default" label={_("--Please choose a profile--")} />
                                         {profiles.map(profile => (
-                                            <FormSelectOption key={ profile[0] } value={ profile[0] } label={ profile[1] } />
+                                            <FormSelectOption key={profile[0]} value={profile[0]} label={profile[1]} />
                                         ))}
                                     </FormSelect>
                                 </FlexItem>
                                 <FlexItem>
                                     <Button
-                                        variant="primary" id="bench-button"
-                                        onClick={() => run_benchmark(selectedProfile, selectedFile)}
+                                        variant="primary"
+                                        id="bench-button"
+                                        onClick={() => runBenchmark(selectedProfile, selectedFile)}
                                     >
                                         {_("Run benchmark")}
                                     </Button>
                                 </FlexItem>
                                 <FlexItem>
                                     <Button
-                                        variant="secondary" id="remediation-button"
-                                        onClick={() => run_remediation(selectedProfile, selectedFile)}
+                                        variant="secondary"
+                                        id="remediation-button"
+                                        onClick={() => runRemediation(selectedProfile, selectedFile)}
                                     >
                                         {_("Remediation")}
                                     </Button>
                                 </FlexItem>
                                 <FlexItem>
                                     <Button
-                                        variant="secondary" id="display-rules-button"
-                                        onClick={() => run_display_rules(selectedProfile, selectedFile)}
+                                        variant="secondary"
+                                        id="display-rules-button"
+                                        onClick={() => runDisplayRules(selectedProfile, selectedFile)}
                                     >
                                         {_("Display rules")}
                                     </Button>
