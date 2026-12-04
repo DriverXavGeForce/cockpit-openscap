@@ -19,7 +19,7 @@
  */
 
 import React from 'react';
-import { Alert, Card, CardTitle, CardBody, Flex, FlexItem, Button, Progress, ProgressMeasureLocation, Title } from "@patternfly/react-core";
+import { Alert, Card, CardTitle, CardBody, Flex, FlexItem, Button, Progress, ProgressMeasureLocation, Title, SearchInput, Toolbar, ToolbarContent, ToolbarItem } from "@patternfly/react-core";
 import { Table, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 import { ParsedRule, RuleDetails } from './types';
 import { renderXMLToReact } from './xmlRenderer';
@@ -38,6 +38,8 @@ interface ReportViewProps {
 }
 
 export const ReportView: React.FC<ReportViewProps> = ({ xmlReport, selectedProfile, htmlReportStr, setSelectedRuleDetails, setIsRuleModalOpen }) => {
+    const [searchValue, setSearchValue] = React.useState('');
+
     if (!xmlReport) {
         return (
             <Alert variant="danger" isInline title={_("No benchmark result!!!")} ouiaId="DangerAlert" />
@@ -116,7 +118,16 @@ export const ReportView: React.FC<ReportViewProps> = ({ xmlReport, selectedProfi
     }
 
     const severityOrder: { [key: string]: number } = { high: 4, medium: 3, low: 2, info: 1, unknown: 0 };
-    rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
+    const filteredRules = rulesData.filter(rule => {
+        if (!searchValue) return true;
+        const lowerSearch = searchValue.toLowerCase();
+        return (
+            rule.title.toLowerCase().includes(lowerSearch) ||
+            rule.id.toLowerCase().includes(lowerSearch) ||
+            (rule.idents && rule.idents.toLowerCase().includes(lowerSearch))
+        );
+    });
+    filteredRules.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
 
     return (
         <Card isPlain>
@@ -173,6 +184,18 @@ export const ReportView: React.FC<ReportViewProps> = ({ xmlReport, selectedProfi
             </CardBody>
 
             <CardBody>
+                <Toolbar>
+                    <ToolbarContent>
+                        <ToolbarItem>
+                            <SearchInput
+                                placeholder={_("Find by name, id or identifiers...")}
+                                value={searchValue}
+                                onChange={(_event, value) => setSearchValue(value)}
+                                onClear={() => setSearchValue('')}
+                            />
+                        </ToolbarItem>
+                    </ToolbarContent>
+                </Toolbar>
                 <Table>
                     <Tbody key="viewReport-body">
                         <Tr key="viewReport-title">
@@ -186,7 +209,7 @@ export const ReportView: React.FC<ReportViewProps> = ({ xmlReport, selectedProfi
                                 <Title headingLevel="h3" size="md">{_("Status")}</Title>
                             </Th>
                         </Tr>
-                        {rulesData.map(rule => (
+                        {filteredRules.map(rule => (
                             <Tr key={rule.id}>
                                 <Td> <SeverityLabel severity={rule.severity} /> </Td>
                                 <Td>

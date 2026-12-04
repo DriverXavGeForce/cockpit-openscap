@@ -18,8 +18,8 @@
  * find current contact information at www.suse.com.
  */
 
-import React from 'react';
-import { Card, CardTitle, CardBody, Button, TextInput, Checkbox, Title, Flex, FlexItem } from "@patternfly/react-core";
+import React, { useState, useEffect, useMemo } from 'react';
+import { Card, CardTitle, CardBody, Button, TextInput, Checkbox, Title, Flex, FlexItem, SearchInput, Toolbar, ToolbarContent, ToolbarItem } from "@patternfly/react-core";
 import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 
 import cockpit from 'cockpit';

@@ -19,7 +19,7 @@
  */
 
 import React from 'react';
-import { Card, CardTitle, CardBody, Title, Button, Label } from "@patternfly/react-core";
+import { Card, CardTitle, CardBody, Title, Button, Label, SearchInput, Toolbar, ToolbarContent, ToolbarItem } from "@patternfly/react-core";
 import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 import { ExclamationCircleIcon, ExclamationTriangleIcon, InfoCircleIcon, QuestionCircleIcon, CheckCircleIcon, MinusCircleIcon } from "@patternfly/react-icons";
 import cockpit from 'cockpit';
@@ -75,6 +75,7 @@ interface RulesViewProps {
 }
 
 export const RulesView: React.FC<RulesViewProps> = ({ id, rulesXML, setSelectedRuleDetails, setIsRuleModalOpen }) => {
+    const [searchValue, setSearchValue] = React.useState('');
     const doc = parser.parseFromString(rulesXML, "application/xml");
     const getTags = (parent: Element | Document, name: string) => {
         let els = parent.getElementsByTagNameNS("*", name);
@@ -137,7 +138,16 @@ export const RulesView: React.FC<RulesViewProps> = ({ id, rulesXML, setSelectedR
     }
 
     const severityOrder: { [key: string]: number } = { high: 4, medium: 3, low: 2, info: 1, unknown: 0 };
-    rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
+    const filteredRules = rulesData.filter(rule => {
+        if (!searchValue) return true;
+        const lowerSearch = searchValue.toLowerCase();
+        return (
+            rule.title.toLowerCase().includes(lowerSearch) ||
+            rule.id.toLowerCase().includes(lowerSearch) ||
+            (rule.idents && rule.idents.toLowerCase().includes(lowerSearch))
+        );
+    });
+    filteredRules.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
 
     return (
         <Card isPlain>
@@ -145,6 +155,18 @@ export const RulesView: React.FC<RulesViewProps> = ({ id, rulesXML, setSelectedR
             {targetProfile && <CardBody>{ getTags(targetProfile, "description")[0]?.innerHTML }</CardBody>}
 
             <CardBody>
+                <Toolbar>
+                    <ToolbarContent>
+                        <ToolbarItem>
+                            <SearchInput
+                                placeholder={_("Find by name, id or identifiers...")}
+                                value={searchValue}
+                                onChange={(_event, value) => setSearchValue(value)}
+                                onClear={() => setSearchValue('')}
+                            />
+                        </ToolbarItem>
+                    </ToolbarContent>
+                </Toolbar>
                 <Table>
                     <Thead>
                         <Tr>
@@ -160,7 +182,7 @@ export const RulesView: React.FC<RulesViewProps> = ({ id, rulesXML, setSelectedR
                         </Tr>
                     </Thead>
                     <Tbody>
-                        {rulesData.map(rule => (
+                        {filteredRules.map(rule => (
                             <Tr key={rule.id}>
                                 <Td width={10}>
                                     <SeverityLabel severity={rule.severity} />
