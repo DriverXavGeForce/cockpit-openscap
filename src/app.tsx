@@ -19,7 +19,8 @@
  */
 
 import React from 'react';
-import { Alert, AlertGroup, AlertActionCloseButton, Button, Card, CardBody, EmptyState, Spinner, Title, Gallery, Flex, FlexItem, Page, PageSidebar, PageSection, FormSelect, FormSelectOption, AboutModal } from "@patternfly/react-core";
+import { Alert, AlertGroup, AlertActionCloseButton, Button, Card, CardBody, EmptyState, EmptyStateBody, EmptyStateActions, Spinner, Title, Flex, FlexItem, Page, PageSidebar, PageSection, FormSelect, FormSelectOption, Modal, ModalVariant, ModalBody, DescriptionList, DescriptionListGroup, DescriptionListTerm, DescriptionListDescription, Tabs, Tab, TabTitleText } from "@patternfly/react-core";
+import { ClipboardCheckIcon } from "@patternfly/react-icons";
 
 import cockpit from 'cockpit';
 import { ReportView } from './reportGenerator';
@@ -35,39 +36,63 @@ export const Application = () => {
     const [selectedProfile, setSelectedProfile] = React.useState("default");
     const [isRuleModalOpen, setIsRuleModalOpen] = React.useState(false);
     const [selectedRuleDetails, setSelectedRuleDetails] = React.useState<RuleDetails | null>(null);
+    const [activeTabKey, setActiveTabKey] = React.useState<number>(0);
 
     const {
-        viewState,
+        benchmarkState,
+        rulesXml,
+        isLoadingRules,
         selectedFile,
         profiles,
         alerts,
         removeToast,
         runBenchmark,
-        runRemediation,
-        runDisplayRules
+        loadRules
     } = useOscap();
 
-    const renderMainContent = () => {
-        switch (viewState.type) {
-        case 'loading':
-            return (
-                <Card>
-                    <CardBody>
-                        <EmptyState icon={Spinner}>
-                            <Title headingLevel="h2">{_("Please wait...")}</Title>
-                        </EmptyState>
-                    </CardBody>
-                </Card>
-            );
-        case 'report':
-            return <ReportView xmlReport={viewState.xml} selectedProfile={viewState.profileId} htmlReportStr={viewState.htmlReportStr} setSelectedRuleDetails={setSelectedRuleDetails} setIsRuleModalOpen={setIsRuleModalOpen} />;
-        case 'remediation':
-            return <RemediationView rulesXML={viewState.xml} id={viewState.profileId} selectedFile={viewState.selectedFile} />;
-        case 'rules':
-            return <RulesView rulesXML={viewState.xml} id={viewState.profileId} setSelectedRuleDetails={setSelectedRuleDetails} setIsRuleModalOpen={setIsRuleModalOpen} />;
-        default:
-            return null;
+    const handleTabClick = (event: React.MouseEvent<HTMLElement, MouseEvent> | React.KeyboardEvent | MouseEvent, tabIndex: string | number) => {
+        const index = tabIndex as number;
+        setActiveTabKey(index);
+        if ((index === 1 || index === 2) && !rulesXml && !isLoadingRules) {
+            loadRules(selectedFile);
         }
+    };
+
+    const renderBenchmarkTab = () => {
+        if (benchmarkState.type === 'loading') {
+            return (
+                <EmptyState icon={Spinner}>
+                    <Title headingLevel="h2" size="lg">{_("Running benchmark...")}</Title>
+                    <EmptyStateBody>
+                        {_("This may take a few minutes depending on the profile size and system speed.")}
+                    </EmptyStateBody>
+                </EmptyState>
+            );
+        }
+        if (benchmarkState.type === 'report') {
+            return (
+                <ReportView
+                    xmlReport={benchmarkState.xml}
+                    selectedProfile={benchmarkState.profileId}
+                    htmlReportStr={benchmarkState.htmlReportStr}
+                    setSelectedRuleDetails={setSelectedRuleDetails}
+                    setIsRuleModalOpen={setIsRuleModalOpen}
+                />
+            );
+        }
+        return (
+            <EmptyState icon={ClipboardCheckIcon}>
+                <Title headingLevel="h2" size="lg">{_("No Benchmark Results")}</Title>
+                <EmptyStateBody>
+                    {_("Select a security profile from the dropdown above and run a benchmark to view system compliance.")}
+                </EmptyStateBody>
+                <EmptyStateActions>
+                    <Button variant="primary" onClick={() => runBenchmark(selectedProfile, selectedFile)}>
+                        {_("Run benchmark")}
+                    </Button>
+                </EmptyStateActions>
+            </EmptyState>
+        );
     };
 
     return (
@@ -86,101 +111,110 @@ export const Application = () => {
             </AlertGroup>
 
             <PageSection>
-                <Gallery className="ct-cards-grid" hasGutter>
-                    <Card>
+                <Card>
+                    <CardBody>
+                        <Flex alignItems={{ default: 'alignItemsCenter' }}>
+                            <FlexItem>
+                                <Title headingLevel="h2" size="md">{_("Select a profile:")}</Title>
+                            </FlexItem>
+                            <FlexItem grow={{ default: 'grow' }}>
+                                <FormSelect
+                                    id="profile"
+                                    key="profile-select"
+                                    value={selectedProfile}
+                                    onChange={(_event, value) => setSelectedProfile(value)}
+                                    aria-label={_("Select a profile")}
+                                >
+                                    <FormSelectOption key="default" value="default" label={_("--Please choose a profile--")} />
+                                    {profiles.map(profile => (
+                                        <FormSelectOption key={profile[0]} value={profile[0]} label={profile[1]} />
+                                    ))}
+                                </FormSelect>
+                            </FlexItem>
+                            <FlexItem>
+                                <Button
+                                    variant="primary"
+                                    id="bench-button"
+                                    onClick={() => runBenchmark(selectedProfile, selectedFile)}
+                                >
+                                    {_("Run benchmark")}
+                                </Button>
+                            </FlexItem>
+                        </Flex>
+                    </CardBody>
+                </Card>
+
+                <Tabs activeKey={activeTabKey} onSelect={handleTabClick} className="pf-v6-u-mt-2xl">
+                    <Tab eventKey={0} title={<TabTitleText>{_("Benchmark Report")}</TabTitleText>}>
                         <CardBody>
-                            <Flex alignItems={{ default: 'alignItemsCenter' }}>
-                                <FlexItem>
-                                    <Title headingLevel="h2" size="md">{_("Select a profile:")}</Title>
-                                </FlexItem>
-                                <FlexItem grow={{ default: 'grow' }}>
-                                    <FormSelect
-                                        id="profile"
-                                        key="profile-select"
-                                        value={selectedProfile}
-                                        onChange={(_event, value) => setSelectedProfile(value)}
-                                        aria-label={_("Select a profile")}
-                                    >
-                                        <FormSelectOption key="default" value="default" label={_("--Please choose a profile--")} />
-                                        {profiles.map(profile => (
-                                            <FormSelectOption key={profile[0]} value={profile[0]} label={profile[1]} />
-                                        ))}
-                                    </FormSelect>
-                                </FlexItem>
-                                <FlexItem>
-                                    <Button
-                                        variant="primary"
-                                        id="bench-button"
-                                        onClick={() => runBenchmark(selectedProfile, selectedFile)}
-                                    >
-                                        {_("Run benchmark")}
-                                    </Button>
-                                </FlexItem>
-                                <FlexItem>
-                                    <Button
-                                        variant="secondary"
-                                        id="remediation-button"
-                                        onClick={() => runRemediation(selectedProfile, selectedFile)}
-                                    >
-                                        {_("Remediation")}
-                                    </Button>
-                                </FlexItem>
-                                <FlexItem>
-                                    <Button
-                                        variant="secondary"
-                                        id="display-rules-button"
-                                        onClick={() => runDisplayRules(selectedProfile, selectedFile)}
-                                    >
-                                        {_("Display rules")}
-                                    </Button>
-                                </FlexItem>
-                            </Flex>
+                            { renderBenchmarkTab() }
                         </CardBody>
-                    </Card>
-                    { renderMainContent() }
-                </Gallery>
+                    </Tab>
+                    <Tab eventKey={1} title={<TabTitleText>{_("Remediation Scripts")}</TabTitleText>}>
+                        <CardBody>
+                            { isLoadingRules && <EmptyState icon={Spinner}><Title headingLevel="h2" size="lg">{_("Loading rules...")}</Title></EmptyState> }
+                            { !isLoadingRules && rulesXml && <RemediationView rulesXML={rulesXml} id={selectedProfile} selectedFile={selectedFile} /> }
+                        </CardBody>
+                    </Tab>
+                    <Tab eventKey={2} title={<TabTitleText>{_("Profile Rules")}</TabTitleText>}>
+                        <CardBody>
+                            { isLoadingRules && <EmptyState icon={Spinner}><Title headingLevel="h2" size="lg">{_("Loading rules...")}</Title></EmptyState> }
+                            { !isLoadingRules && rulesXml && <RulesView rulesXML={rulesXml} id={selectedProfile} setSelectedRuleDetails={setSelectedRuleDetails} setIsRuleModalOpen={setIsRuleModalOpen} /> }
+                        </CardBody>
+                    </Tab>
+                </Tabs>
             </PageSection>
 
             {isRuleModalOpen && selectedRuleDetails && (
-                <AboutModal
+                <Modal
+                    variant={ModalVariant.large}
+                    title={selectedRuleDetails.title}
                     isOpen={isRuleModalOpen}
                     onClose={() => setIsRuleModalOpen(false)}
-                    trademark={_("Cockpit OpenSCAP")}
-                    productName={_("Rule Details")}
-                    brandImageSrc=""
-                    brandImageAlt=""
+                    actions={[
+                        <Button key="close" variant="primary" onClick={() => setIsRuleModalOpen(false)}>
+                            {_("Close")}
+                        </Button>
+                    ]}
                 >
-                    <Title headingLevel="h3" size="lg" style={{ marginBottom: '1em' }}>
-                        {selectedRuleDetails.title}
-                    </Title>
-                    <dl>
-                        <dt>{_("Rule ID")}</dt>
-                        <dd style={{ wordBreak: 'break-all' }}>{selectedRuleDetails.id}</dd>
+                    <ModalBody>
+                        <DescriptionList isHorizontal isFluid>
+                            <DescriptionListGroup>
+                                <DescriptionListTerm>{_("Rule ID")}</DescriptionListTerm>
+                                <DescriptionListDescription style={{ wordBreak: 'break-all' }}>{selectedRuleDetails.id}</DescriptionListDescription>
+                            </DescriptionListGroup>
 
-                        {selectedRuleDetails.idents && (
-                            <>
-                                <dt>{_("Identifiers (CCE/CVE)")}</dt>
-                                <dd style={{ wordBreak: 'break-all' }}>{selectedRuleDetails.idents}</dd>
-                            </>
-                        )}
+                            {selectedRuleDetails.idents && (
+                                <DescriptionListGroup>
+                                    <DescriptionListTerm>{_("Identifiers (CCE/CVE)")}</DescriptionListTerm>
+                                    <DescriptionListDescription style={{ wordBreak: 'break-all' }}>{selectedRuleDetails.idents}</DescriptionListDescription>
+                                </DescriptionListGroup>
+                            )}
 
-                        <dt>{_("Severity")}</dt>
-                        <dd><SeverityLabel severity={selectedRuleDetails.severity} /></dd>
+                            <DescriptionListGroup>
+                                <DescriptionListTerm>{_("Severity")}</DescriptionListTerm>
+                                <DescriptionListDescription><SeverityLabel severity={selectedRuleDetails.severity} /></DescriptionListDescription>
+                            </DescriptionListGroup>
 
-                        <dt>{_("Result")}</dt>
-                        <dd><ResultLabel result={selectedRuleDetails.result} /></dd>
+                            <DescriptionListGroup>
+                                <DescriptionListTerm>{_("Result")}</DescriptionListTerm>
+                                <DescriptionListDescription><ResultLabel result={selectedRuleDetails.result} /></DescriptionListDescription>
+                            </DescriptionListGroup>
 
-                        <dt>{_("Rationale")}</dt>
-                        <dd>{selectedRuleDetails.rationale}</dd>
+                            <DescriptionListGroup>
+                                <DescriptionListTerm>{_("Rationale")}</DescriptionListTerm>
+                                <DescriptionListDescription>{selectedRuleDetails.rationale}</DescriptionListDescription>
+                            </DescriptionListGroup>
 
-                        {selectedRuleDetails.description && (
-                            <>
-                                <dt>{_("Description")}</dt>
-                                <dd>{selectedRuleDetails.description}</dd>
-                            </>
-                        )}
-                    </dl>
-                </AboutModal>
+                            {selectedRuleDetails.description && (
+                                <DescriptionListGroup>
+                                    <DescriptionListTerm>{_("Description")}</DescriptionListTerm>
+                                    <DescriptionListDescription>{selectedRuleDetails.description}</DescriptionListDescription>
+                                </DescriptionListGroup>
+                            )}
+                        </DescriptionList>
+                    </ModalBody>
+                </Modal>
             )}
         </Page>
     );

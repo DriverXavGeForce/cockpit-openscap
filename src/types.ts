@@ -56,10 +56,7 @@ export interface ToastAlert {
     message?: string;
 }
 
-export type ViewState =
+export type BenchmarkState =
     | { type: 'none' }
     | { type: 'loading' }
-    | { type: 'error', message: string }
-    | { type: 'report', xml: string | null, profileId: string, htmlReportStr: string }
-    | { type: 'remediation', xml: string, profileId: string, selectedFile: string }
-    | { type: 'rules', xml: string, profileId: string };
+    | { type: 'report', xml: string | null, profileId: string, htmlReportStr: string };

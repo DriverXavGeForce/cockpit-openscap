@@ -19,7 +19,7 @@
  */
 
 import React from 'react';
-import { Card, CardBody, CardTitle, Alert, Flex, FlexItem, Button, Progress, ProgressMeasureLocation, Title } from "@patternfly/react-core";
+import { Alert, Card, CardTitle, CardBody, Flex, FlexItem, Button, Progress, ProgressMeasureLocation, Title } from "@patternfly/react-core";
 import { Table, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 import { ParsedRule, RuleDetails } from './types';
 import { renderXMLToReact } from './xmlRenderer';
@@ -40,11 +40,7 @@ interface ReportViewProps {
 export const ReportView: React.FC<ReportViewProps> = ({ xmlReport, selectedProfile, htmlReportStr, setSelectedRuleDetails, setIsRuleModalOpen }) => {
     if (!xmlReport) {
         return (
-            <Card>
-                <CardBody>
-                    <Alert variant="danger" isInline title={_("No benchmark result!!!")} ouiaId="DangerAlert" />
-                </CardBody>
-            </Card>
+            <Alert variant="danger" isInline title={_("No benchmark result!!!")} ouiaId="DangerAlert" />
         );
     }
 
@@ -123,9 +119,10 @@ export const ReportView: React.FC<ReportViewProps> = ({ xmlReport, selectedProfi
     rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
 
     return (
-        <Card key="viewReport-card">
+        <Card isPlain>
             <CardTitle sizes="md">{ targetProfile.getElementsByTagName("title")[0]?.innerHTML }</CardTitle>
-            <CardBody key="viewReport-cardbody">{ targetProfile.getElementsByTagName("description")[0]?.innerHTML }</CardBody>
+            <CardBody>{ targetProfile.getElementsByTagName("description")[0]?.innerHTML }</CardBody>
+
             <CardBody>
                 <Flex alignItems={{ default: 'alignItemsCenter' }}>
                     {htmlReportStr && (
@@ -166,13 +163,15 @@ export const ReportView: React.FC<ReportViewProps> = ({ xmlReport, selectedProfi
                     )}
                 </Flex>
             </CardBody>
+
             <CardBody>
                 <Flex alignItems={{ default: 'alignItemsCenter' }}>
                     <FlexItem grow={{ default: 'grow' }}>
-                        <Progress className="scap-score-progress" value={ isNaN(scoreValue) ? 0 : scoreValue } title={_("Score")} measureLocation={ProgressMeasureLocation.inside} />
+                        <Progress className="scap-score-progress" value={ isNaN(scoreValue) ? 0 : scoreValue } title={<strong>{_("Score")}</strong>} measureLocation={ProgressMeasureLocation.inside} />
                     </FlexItem>
                 </Flex>
             </CardBody>
+
             <CardBody>
                 <Table>
                     <Tbody key="viewReport-body">

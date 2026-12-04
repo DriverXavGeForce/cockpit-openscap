@@ -19,7 +19,7 @@
  */
 
 import React from 'react';
-import { Card, CardBody, CardTitle, Button, TextInput, Checkbox, Title, Flex, FlexItem } from "@patternfly/react-core";
+import { Card, CardTitle, CardBody, Button, TextInput, Checkbox, Title, Flex, FlexItem } from "@patternfly/react-core";
 import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 
 import cockpit from 'cockpit';
@@ -271,14 +271,16 @@ export const RemediationView: React.FC<RemediationViewProps> = ({ id, rulesXML, 
     rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
 
     return (
-        <Card key="viewReport-card">
+        <Card isPlain>
             {targetProfile && <CardTitle sizes="md">{ getTags(targetProfile, "title")[0]?.innerHTML }</CardTitle>}
-            {targetProfile && <CardBody key="viewReport-cardbody-desc">{ getTags(targetProfile, "description")[0]?.innerHTML }</CardBody>}
+            {targetProfile && <CardBody>{ getTags(targetProfile, "description")[0]?.innerHTML }</CardBody>}
+
             <CardBody>
                 <DownloadButtons profileId={id} selectedFile={selectedFile} />
             </CardBody>
-            <CardBody key="viewReport-cardbody">
-                <Table key="viewReport-table">
+
+            <CardBody>
+                <Table>
                     <Thead>
                         <Tr>
                             <Th width={10}>

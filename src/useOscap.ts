@@ -21,14 +21,16 @@
 import React from 'react';
 import cockpit from 'cockpit';
 import { determineFileName, listProfiles } from './utils';
-import { ViewState, ToastAlert } from './types';
+import { BenchmarkState, ToastAlert } from './types';
 
 const _ = cockpit.gettext;
 
 export function useOscap() {
     const [info, setInfo] = React.useState("");
     const [selectedFile, setSelectedFile] = React.useState("");
-    const [viewState, setViewState] = React.useState<ViewState>({ type: 'none' });
+    const [benchmarkState, setBenchmarkState] = React.useState<BenchmarkState>({ type: 'none' });
+    const [rulesXml, setRulesXml] = React.useState<string | null>(null);
+    const [isLoadingRules, setIsLoadingRules] = React.useState(false);
     const [alerts, setAlerts] = React.useState<ToastAlert[]>([]);
 
     const addToast = React.useCallback((variant: ToastAlert['variant'], title: string, message?: string) => {
@@ -70,9 +72,22 @@ export function useOscap() {
         return true;
     };
 
+    const loadRules = React.useCallback(async (fileName: string) => {
+        if (!fileName) return;
+        setIsLoadingRules(true);
+        try {
+            const xml = await cockpit.file("/usr/share/xml/scap/ssg/content/" + fileName).read();
+            setRulesXml(xml);
+        } catch {
+            addToast('danger', _("Failed to load rules content"));
+        } finally {
+            setIsLoadingRules(false);
+        }
+    }, [addToast]);
+
     const runBenchmark = async (id: string, fileName: string) => {
         if (!checkProfileSelected(id)) return;
-        setViewState({ type: 'loading' });
+        setBenchmarkState({ type: 'loading' });
 
         await cockpit.spawn(["oscap", "xccdf", "eval", "--profile", id, "--results", "report.xml", "--report", "report.html", "/usr/share/xml/scap/ssg/content/" + fileName], { directory: "/var/tmp/", superuser: "require" })
                 .catch(() => { /* expected to fail if vulnerabilities are found, we don't toast here */ });
@@ -84,54 +99,26 @@ export function useOscap() {
 
         await cockpit.file("/var/tmp/report.xml").read()
                 .then((reportContent) => {
-                    setViewState({ type: 'report', xml: reportContent, profileId: id, htmlReportStr });
+                    setBenchmarkState({ type: 'report', xml: reportContent, profileId: id, htmlReportStr });
                 })
                 .catch(() => {
                     addToast('danger', _("Failed to load XML report content."));
-                    setViewState({ type: 'none' });
+                    setBenchmarkState({ type: 'none' });
                 });
 
         await cockpit.spawn(["rm", "-rf", "report.xml", "report.html"], { directory: "/var/tmp/", superuser: "require" })
                 .catch((e) => { addToast('warning', _("Failed to clean up temporary files."), String(e)) });
     };
 
-    const runRemediation = async (id: string, fileName: string) => {
-        if (!checkProfileSelected(id)) return;
-        setViewState({ type: 'loading' });
-
-        await cockpit.file("/usr/share/xml/scap/ssg/content/" + fileName).read()
-                .then((rulesContent) => {
-                    setViewState({ type: 'remediation', xml: rulesContent, profileId: id, selectedFile: fileName });
-                })
-                .catch(() => {
-                    addToast('danger', _("Failed to load rules content"));
-                    setViewState({ type: 'none' });
-                });
-    };
-
-    const runDisplayRules = async (id: string, fileName: string) => {
-        if (!checkProfileSelected(id)) return;
-        setViewState({ type: 'loading' });
-
-        await cockpit.file("/usr/share/xml/scap/ssg/content/" + fileName).read()
-                .then((rulesContent) => {
-                    setViewState({ type: 'rules', xml: rulesContent, profileId: id });
-                })
-                .catch(() => {
-                    addToast('danger', _("Failed to load rules content"));
-                    setViewState({ type: 'none' });
-                });
-    };
-
     return {
-        viewState,
+        benchmarkState,
+        rulesXml,
+        isLoadingRules,
         selectedFile,
         profiles,
         alerts,
-        addToast,
         removeToast,
         runBenchmark,
-        runRemediation,
-        runDisplayRules
+        loadRules
     };
 }

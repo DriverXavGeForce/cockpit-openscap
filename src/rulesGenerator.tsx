@@ -19,7 +19,7 @@
  */
 
 import React from 'react';
-import { Card, CardBody, CardTitle, Title, Button, Label } from "@patternfly/react-core";
+import { Card, CardTitle, CardBody, Title, Button, Label } from "@patternfly/react-core";
 import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 import { ExclamationCircleIcon, ExclamationTriangleIcon, InfoCircleIcon, QuestionCircleIcon, CheckCircleIcon, MinusCircleIcon } from "@patternfly/react-icons";
 import cockpit from 'cockpit';
@@ -140,17 +140,18 @@ export const RulesView: React.FC<RulesViewProps> = ({ id, rulesXML, setSelectedR
     rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
 
     return (
-        <Card key="viewReport-card">
+        <Card isPlain>
             {targetProfile && <CardTitle sizes="md">{ getTags(targetProfile, "title")[0]?.innerHTML }</CardTitle>}
-            {targetProfile && <CardBody key="viewReport-cardbody-desc">{ getTags(targetProfile, "description")[0]?.innerHTML }</CardBody>}
-            <CardBody key="viewReport-cardbody">
-                <Table key="viewReport-table">
+            {targetProfile && <CardBody>{ getTags(targetProfile, "description")[0]?.innerHTML }</CardBody>}
+
+            <CardBody>
+                <Table>
                     <Thead>
                         <Tr>
                             <Th width={10}>
                                 <Title headingLevel="h3" size="md">{_("Severity")}</Title>
                             </Th>
-                            <Th width={15}>
+                            <Th width={10}>
                                 <Title headingLevel="h3" size="md">{_("Identifiers")}</Title>
                             </Th>
                             <Th>
@@ -164,7 +165,7 @@ export const RulesView: React.FC<RulesViewProps> = ({ id, rulesXML, setSelectedR
                                 <Td width={10}>
                                     <SeverityLabel severity={rule.severity} />
                                 </Td>
-                                <Td width={15}>
+                                <Td width={10}>
                                     { rule.idents }
                                 </Td>
                                 <Td>
