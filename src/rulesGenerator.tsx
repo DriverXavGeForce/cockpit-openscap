@@ -128,6 +128,9 @@ export function generateRules(id: string, rulesXML: string, setSelectedRuleDetai
         <Td width={10}>
             <SeverityLabel severity={severity} />
         </Td>
+        <Td width={15}>
+            { idents }
+        </Td>
         <Td>
             <Button
                 variant="link" isInline onClick={() => {
@@ -147,9 +150,6 @@ export function generateRules(id: string, rulesXML: string, setSelectedRuleDetai
             </Button>
             <br />
             { desc }
-        </Td>
-        <Td width={15}>
-            { idents }
         </Td>
     </Tr>
                         });
@@ -174,11 +174,11 @@ export function generateRules(id: string, rulesXML: string, setSelectedRuleDetai
                             <Th width={10}>
                                 <Title headingLevel="h3" size="md">{_("Severity")}</Title>
                             </Th>
-                            <Th>
-                                <Title headingLevel="h3" size="md">{_("Rule")}</Title>
-                            </Th>
                             <Th width={15}>
                                 <Title headingLevel="h3" size="md">{_("Identifiers")}</Title>
+                            </Th>
+                            <Th>
+                                <Title headingLevel="h3" size="md">{_("Rule")}</Title>
                             </Th>
                         </Tr>
                     </Thead>
