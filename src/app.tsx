@@ -19,7 +19,7 @@
  */
 
 import React from 'react';
-import { Alert, Button, Card, CardBody, EmptyState, Spinner, Title, Gallery, Flex, FlexItem, Page, PageSidebar, PageSection, FormSelect, FormSelectOption, AboutModal } from "@patternfly/react-core";
+import { Alert, AlertGroup, AlertActionCloseButton, Button, Card, CardBody, EmptyState, Spinner, Title, Gallery, Flex, FlexItem, Page, PageSidebar, PageSection, FormSelect, FormSelectOption, AboutModal } from "@patternfly/react-core";
 
 import cockpit from 'cockpit';
 import { ReportView } from './reportGenerator';
@@ -40,6 +40,8 @@ export const Application = () => {
         viewState,
         selectedFile,
         profiles,
+        alerts,
+        removeToast,
         runBenchmark,
         runRemediation,
         runDisplayRules
@@ -57,14 +59,6 @@ export const Application = () => {
                     </CardBody>
                 </Card>
             );
-        case 'error':
-            return (
-                <Card>
-                    <CardBody>
-                        <Alert variant="danger" isInline title={viewState.message} ouiaId="DangerAlert" />
-                    </CardBody>
-                </Card>
-            );
         case 'report':
             return <ReportView xmlReport={viewState.xml} selectedProfile={viewState.profileId} htmlReportStr={viewState.htmlReportStr} setSelectedRuleDetails={setSelectedRuleDetails} setIsRuleModalOpen={setIsRuleModalOpen} />;
         case 'remediation':
@@ -78,6 +72,19 @@ export const Application = () => {
 
     return (
         <Page sidebar={emptySidebar}>
+            <AlertGroup isToast isLiveRegion>
+                {alerts.map(({ key, variant, title, message }) => (
+                    <Alert
+                        key={key}
+                        variant={variant}
+                        title={title}
+                        actionClose={<AlertActionCloseButton title={title} onClose={() => removeToast(key)} />}
+                    >
+                        {message && <p>{message}</p>}
+                    </Alert>
+                ))}
+            </AlertGroup>
+
             <PageSection>
                 <Gallery className="ct-cards-grid" hasGutter>
                     <Card>

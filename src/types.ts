@@ -49,6 +49,13 @@ export interface ProfileData {
     description: string;
 }
 
+export interface ToastAlert {
+    key: number;
+    variant: 'success' | 'danger' | 'warning' | 'info';
+    title: string;
+    message?: string;
+}
+
 export type ViewState =
     | { type: 'none' }
     | { type: 'loading' }
