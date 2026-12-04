@@ -23,19 +23,27 @@ import { Alert, Button, Card, CardBody, EmptyState, Spinner, Title, Gallery, Fle
 
 import cockpit from 'cockpit';
 import { listProfiles, determineFileName } from './utils';
-import { generateHTMLreport } from './reportGenerator';
-import { generateRemediation } from './remediationGenerator';
-import { generateRules, SeverityLabel, ResultLabel } from './rulesGenerator';
+import { ReportView } from './reportGenerator';
+import { RemediationView } from './remediationGenerator';
+import { RulesView, SeverityLabel, ResultLabel } from './rulesGenerator';
 import { RuleDetails } from './types';
 
 const _ = cockpit.gettext;
 const emptySidebar = <PageSidebar isSidebarOpen={false} />;
 
+type ViewState =
+    | { type: 'none' }
+    | { type: 'loading' }
+    | { type: 'error', message: string }
+    | { type: 'report', xml: string | null, profileId: string, htmlReportStr: string }
+    | { type: 'remediation', xml: string, profileId: string, selectedFile: string }
+    | { type: 'rules', xml: string, profileId: string };
+
 export const Application = () => {
     const [info, setInfo] = React.useState("");
     const [selectedProfile, setSelectedProfile] = React.useState("default");
     const [selectedFile, setSelectedFile] = React.useState("");
-    const [reportHTML, setReportHTML] = React.useState<React.ReactNode>("");
+    const [viewState, setViewState] = React.useState<ViewState>({ type: 'none' });
     const [isRuleModalOpen, setIsRuleModalOpen] = React.useState(false);
     const [selectedRuleDetails, setSelectedRuleDetails] = React.useState<RuleDetails | null>(null);
 
@@ -62,13 +70,7 @@ export const Application = () => {
 
     const checkProfileSelected = (id: string) => {
         if (id === "default") {
-            setReportHTML(
-                <Card>
-                    <CardBody>
-                        <Alert variant="danger" isInline title={_("Please choose a profile")} ouiaId="DangerAlert" />
-                    </CardBody>
-                </Card>
-            );
+            setViewState({ type: 'error', message: _("Please choose a profile") });
             return false;
         }
         return true;
@@ -76,7 +78,7 @@ export const Application = () => {
 
     async function runBenchmark(id: string, fileName: string) {
         if (!checkProfileSelected(id)) return;
-        setReportHTML(loadingSpinner());
+        setViewState({ type: 'loading' });
         await cockpit.spawn(["oscap", "xccdf", "eval", "--profile", id, "--results", "report.xml", "--report", "report.html", "/usr/share/xml/scap/ssg/content/" + fileName], { directory: "/var/tmp/", superuser: "require" })
                 .catch(() => { /* expected to fail if vulnerabilities are found */ });
 
@@ -87,10 +89,10 @@ export const Application = () => {
 
         await cockpit.file("/var/tmp/report.xml").read()
                 .then((reportContent) => {
-                    setReportHTML(generateHTMLreport(reportContent, id, setSelectedRuleDetails, setIsRuleModalOpen, htmlReportStr));
+                    setViewState({ type: 'report', xml: reportContent, profileId: id, htmlReportStr });
                 })
                 .catch(() => {
-                    setReportHTML(generateHTMLreport(null, id, setSelectedRuleDetails, setIsRuleModalOpen));
+                    setViewState({ type: 'report', xml: null, profileId: id, htmlReportStr: "" });
                 });
         await cockpit.spawn(["rm", "-rf", "report.xml", "report.html"], { directory: "/var/tmp/", superuser: "require" })
                 .catch(() => { /* ignore */ });
@@ -98,53 +100,60 @@ export const Application = () => {
 
     const profiles = listProfiles(info);
 
-    const loadingSpinner = () => {
-        return (
-            <Card>
-                <CardBody>
-                    <EmptyState icon={Spinner}>
-                        <Title headingLevel="h2">{_("Please wait...")}</Title>
-                    </EmptyState>
-                </CardBody>
-            </Card>
-        );
-    };
-
     async function runRemediation(id: string, fileName: string) {
         if (!checkProfileSelected(id)) return;
-        setReportHTML(loadingSpinner());
+        setViewState({ type: 'loading' });
         await cockpit.file("/usr/share/xml/scap/ssg/content/" + fileName).read()
                 .then((rulesContent) => {
-                    setReportHTML(generateRemediation(id, rulesContent, fileName));
+                    setViewState({ type: 'remediation', xml: rulesContent, profileId: id, selectedFile: fileName });
                 })
                 .catch(() => {
-                    setReportHTML(
-                        <Card>
-                            <CardBody>
-                                <Alert variant="danger" isInline title={_("Failed to load rules content")} ouiaId="DangerAlert" />
-                            </CardBody>
-                        </Card>
-                    );
+                    setViewState({ type: 'error', message: _("Failed to load rules content") });
                 });
     }
 
     async function runDisplayRules(id: string, fileName: string) {
         if (!checkProfileSelected(id)) return;
-        setReportHTML(loadingSpinner());
+        setViewState({ type: 'loading' });
         await cockpit.file("/usr/share/xml/scap/ssg/content/" + fileName).read()
                 .then((rulesContent) => {
-                    setReportHTML(generateRules(id, rulesContent, setSelectedRuleDetails, setIsRuleModalOpen));
+                    setViewState({ type: 'rules', xml: rulesContent, profileId: id });
                 })
                 .catch(() => {
-                    setReportHTML(
-                        <Card>
-                            <CardBody>
-                                <Alert variant="danger" isInline title={_("Failed to load rules content")} ouiaId="DangerAlert" />
-                            </CardBody>
-                        </Card>
-                    );
+                    setViewState({ type: 'error', message: _("Failed to load rules content") });
                 });
     }
+
+    const renderMainContent = () => {
+        switch (viewState.type) {
+        case 'loading':
+            return (
+                <Card>
+                    <CardBody>
+                        <EmptyState icon={Spinner}>
+                            <Title headingLevel="h2">{_("Please wait...")}</Title>
+                        </EmptyState>
+                    </CardBody>
+                </Card>
+            );
+        case 'error':
+            return (
+                <Card>
+                    <CardBody>
+                        <Alert variant="danger" isInline title={viewState.message} ouiaId="DangerAlert" />
+                    </CardBody>
+                </Card>
+            );
+        case 'report':
+            return <ReportView xmlReport={viewState.xml} selectedProfile={viewState.profileId} htmlReportStr={viewState.htmlReportStr} setSelectedRuleDetails={setSelectedRuleDetails} setIsRuleModalOpen={setIsRuleModalOpen} />;
+        case 'remediation':
+            return <RemediationView rulesXML={viewState.xml} id={viewState.profileId} selectedFile={viewState.selectedFile} />;
+        case 'rules':
+            return <RulesView rulesXML={viewState.xml} id={viewState.profileId} setSelectedRuleDetails={setSelectedRuleDetails} setIsRuleModalOpen={setIsRuleModalOpen} />;
+        default:
+            return null;
+        }
+    };
 
     return (
         <Page sidebar={emptySidebar}>
@@ -200,7 +209,7 @@ export const Application = () => {
                             </Flex>
                         </CardBody>
                     </Card>
-                    { reportHTML }
+                    { renderMainContent() }
                 </Gallery>
             </PageSection>
 

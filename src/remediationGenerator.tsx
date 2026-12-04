@@ -23,7 +23,7 @@ import { Card, CardBody, CardTitle, Button, TextInput, Checkbox, Title, Flex, Fl
 import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 
 import cockpit from 'cockpit';
-import { RuleData } from './types';
+import { ParsedRule } from './types';
 import { renderXMLToReact } from './xmlRenderer';
 import { SeverityLabel } from './rulesGenerator';
 
@@ -159,7 +159,13 @@ const DownloadButtons: React.FC<{ profileId: string, selectedFile: string }> = (
     );
 };
 
-export function generateRemediation(id: string, rulesXML: string, selectedFile: string) {
+interface RemediationViewProps {
+    id: string;
+    rulesXML: string;
+    selectedFile: string;
+}
+
+export const RemediationView: React.FC<RemediationViewProps> = ({ id, rulesXML, selectedFile }) => {
     const doc = parser.parseFromString(rulesXML, "application/xml");
     const getTags = (parent: Element | Document, name: string) => {
         let els = parent.getElementsByTagNameNS("*", name);
@@ -176,91 +182,80 @@ export function generateRemediation(id: string, rulesXML: string, selectedFile: 
         }
     }
 
-    const rulesData: RuleData[] = [];
+    const rulesData: ParsedRule[] = [];
     if (targetProfile) {
         const selects = getTags(targetProfile, "select");
         const allRules = getTags(doc, "Rule");
         const allValues = getTags(doc, "Value");
         const profileSetValues = getTags(targetProfile, "set-value");
 
+        const selectedMap = new Map<string, boolean>();
         for (let k = 0; k < selects.length; k++) {
-            const isSelected = selects[k].getAttribute("selected") === "true";
             const ruleId = selects[k].getAttribute("idref");
             if (ruleId) {
-                for (let j = 0; j < allRules.length; j++) {
-                    const rule = allRules[j];
-                    if (rule.getAttribute("id") === ruleId) {
-                        const severity = rule.getAttribute("severity") || "unknown";
-                        const titleNode = getTags(rule, "title")[0];
-                        const descriptionNode = getTags(rule, "description")[0];
-                        const rationaleNode = getTags(rule, "rationale")[0];
+                selectedMap.set(ruleId, selects[k].getAttribute("selected") === "true");
+            }
+        }
 
-                        const title = titleNode ? titleNode.innerHTML : "";
-                        let desc: React.ReactNode = "";
-                        let defaultValue = "";
-                        let inputVarId = "";
+        for (let j = 0; j < allRules.length; j++) {
+            const rule = allRules[j];
+            const ruleId = rule.getAttribute("id");
+            if (ruleId && selectedMap.has(ruleId)) {
+                const severity = rule.getAttribute("severity") || "unknown";
+                const titleNode = getTags(rule, "title")[0];
+                const descriptionNode = getTags(rule, "description")[0];
+                const rationaleNode = getTags(rule, "rationale")[0];
 
-                        const exports = getTags(rule, "check-export");
-                        if (exports.length > 0) {
-                            const varId = exports[0].getAttribute("value-id");
-                            if (varId) {
-                                inputVarId = varId;
-                                let overridden = false;
-                                for (let v = 0; v < profileSetValues.length; v++) {
-                                    if (profileSetValues[v].getAttribute("idref") === varId) {
-                                        defaultValue = profileSetValues[v].innerHTML;
-                                        overridden = true;
-                                        break;
-                                    }
-                                }
-                                if (!overridden) {
-                                    for (let v = 0; v < allValues.length; v++) {
-                                        if (allValues[v].getAttribute("id") === varId) {
-                                            const valNodes = getTags(allValues[v], "value");
-                                            for (let vn = 0; vn < valNodes.length; vn++) {
-                                                if (!valNodes[vn].getAttribute("selector")) {
-                                                    defaultValue = valNodes[vn].innerHTML;
-                                                    break;
-                                                }
-                                            }
-                                            if (!defaultValue && valNodes.length > 0) {
-                                                defaultValue = valNodes[0].innerHTML;
-                                            }
+                const title = titleNode ? titleNode.innerHTML : "";
+
+                let defaultValue = "";
+                let inputVarId = "";
+
+                const exports = getTags(rule, "check-export");
+                if (exports.length > 0) {
+                    const varId = exports[0].getAttribute("value-id");
+                    if (varId) {
+                        inputVarId = varId;
+                        let overridden = false;
+                        for (let v = 0; v < profileSetValues.length; v++) {
+                            if (profileSetValues[v].getAttribute("idref") === varId) {
+                                defaultValue = profileSetValues[v].innerHTML;
+                                overridden = true;
+                                break;
+                            }
+                        }
+                        if (!overridden) {
+                            for (let v = 0; v < allValues.length; v++) {
+                                if (allValues[v].getAttribute("id") === varId) {
+                                    const valNodes = getTags(allValues[v], "value");
+                                    for (let vn = 0; vn < valNodes.length; vn++) {
+                                        if (!valNodes[vn].getAttribute("selector")) {
+                                            defaultValue = valNodes[vn].innerHTML;
                                             break;
                                         }
                                     }
+                                    if (!defaultValue && valNodes.length > 0) {
+                                        defaultValue = valNodes[0].innerHTML;
+                                    }
+                                    break;
                                 }
                             }
                         }
-
-                        if (descriptionNode) {
-                            desc = renderXMLToReact(descriptionNode.innerHTML);
-                        } else if (rationaleNode) {
-                            desc = renderXMLToReact(rationaleNode.innerHTML);
-                        }
-
-                        rulesData.push({
-                            severity,
-                            element:
-    <Tr key={ ruleId }>
-        <Td width={10}>
-            <SeverityLabel severity={severity} />
-        </Td>
-        <Td>
-            <strong>{ title }</strong> <br />
-            { desc }
-        </Td>
-        <Td width={15}>
-            { defaultValue && <TextInput id={ `text-${ruleId}` } data-varid={ inputVarId } type="text" aria-label={_("Rule value")} defaultValue={ defaultValue } /> }
-        </Td>
-        <Td width={10}>
-            <Checkbox id={ `checkbox-${ruleId}` } aria-label={ title || _('Select rule') } defaultChecked={ isSelected } />
-        </Td>
-    </Tr>
-                        });
-                        break;
                     }
                 }
+
+                const desc = descriptionNode ? renderXMLToReact(descriptionNode.innerHTML) : (rationaleNode ? renderXMLToReact(rationaleNode.innerHTML) : "");
+
+                rulesData.push({
+                    id: ruleId,
+                    title,
+                    description: desc,
+                    rationale: null,
+                    severity,
+                    defaultValue,
+                    inputVarId,
+                    isSelected: selectedMap.get(ruleId)
+                });
             }
         }
     }
@@ -294,10 +289,26 @@ export function generateRemediation(id: string, rulesXML: string, selectedFile: 
                         </Tr>
                     </Thead>
                     <Tbody>
-                        { rulesData.map(item => item.element) }
+                        {rulesData.map(rule => (
+                            <Tr key={rule.id}>
+                                <Td width={10}>
+                                    <SeverityLabel severity={rule.severity} />
+                                </Td>
+                                <Td>
+                                    <strong>{ rule.title }</strong> <br />
+                                    { rule.description }
+                                </Td>
+                                <Td width={15}>
+                                    { rule.defaultValue && <TextInput id={ `text-${rule.id}` } data-varid={ rule.inputVarId } type="text" aria-label={_("Rule value")} defaultValue={ rule.defaultValue } /> }
+                                </Td>
+                                <Td width={10}>
+                                    <Checkbox id={ `checkbox-${rule.id}` } aria-label={ rule.title || _('Select rule') } defaultChecked={ rule.isSelected } />
+                                </Td>
+                            </Tr>
+                        ))}
                     </Tbody>
                 </Table>
             </CardBody>
         </Card>
     );
-}
+};

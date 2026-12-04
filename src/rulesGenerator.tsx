@@ -24,7 +24,7 @@ import { Table, Thead, Tbody, Tr, Th, Td } from '@patternfly/react-table';
 import { ExclamationCircleIcon, ExclamationTriangleIcon, InfoCircleIcon, QuestionCircleIcon, CheckCircleIcon, MinusCircleIcon } from "@patternfly/react-icons";
 import cockpit from 'cockpit';
 
-import { RuleData, RuleDetails } from './types';
+import { ParsedRule, RuleDetails } from './types';
 import { renderXMLToReact } from './xmlRenderer';
 
 const parser = new DOMParser();
@@ -67,7 +67,14 @@ export const ResultLabel = ({ result }: { result: string }) => {
     }
 };
 
-export function generateRules(id: string, rulesXML: string, setSelectedRuleDetails: (details: RuleDetails) => void, setIsRuleModalOpen: (isOpen: boolean) => void) {
+interface RulesViewProps {
+    id: string;
+    rulesXML: string;
+    setSelectedRuleDetails: (details: RuleDetails) => void;
+    setIsRuleModalOpen: (isOpen: boolean) => void;
+}
+
+export const RulesView: React.FC<RulesViewProps> = ({ id, rulesXML, setSelectedRuleDetails, setIsRuleModalOpen }) => {
     const doc = parser.parseFromString(rulesXML, "application/xml");
     const getTags = (parent: Element | Document, name: string) => {
         let els = parent.getElementsByTagNameNS("*", name);
@@ -84,78 +91,47 @@ export function generateRules(id: string, rulesXML: string, setSelectedRuleDetai
         }
     }
 
-    const rulesData: RuleData[] = [];
+    const rulesData: ParsedRule[] = [];
     if (targetProfile) {
         const selects = getTags(targetProfile, "select");
         const allRules = getTags(doc, "Rule");
 
+        const selectedRuleIds = new Set<string>();
         for (let k = 0; k < selects.length; k++) {
-            const isSelected = selects[k].getAttribute("selected") === "true";
-            if (!isSelected) continue; // Only show selected rules for "Display rules"
+            if (selects[k].getAttribute("selected") === "true") {
+                const ruleId = selects[k].getAttribute("idref");
+                if (ruleId) selectedRuleIds.add(ruleId);
+            }
+        }
 
-            const ruleId = selects[k].getAttribute("idref");
-            if (ruleId) {
-                for (let j = 0; j < allRules.length; j++) {
-                    const rule = allRules[j];
-                    if (rule.getAttribute("id") === ruleId) {
-                        const severity = rule.getAttribute("severity") || "unknown";
-                        const titleNode = getTags(rule, "title")[0];
-                        const descriptionNode = getTags(rule, "description")[0];
-                        const rationaleNode = getTags(rule, "rationale")[0];
-                        const identNodes = getTags(rule, "ident");
+        for (let j = 0; j < allRules.length; j++) {
+            const ruleId = allRules[j].getAttribute("id");
+            if (ruleId && selectedRuleIds.has(ruleId)) {
+                const rule = allRules[j];
+                const severity = rule.getAttribute("severity") || "unknown";
+                const titleNode = getTags(rule, "title")[0];
+                const descriptionNode = getTags(rule, "description")[0];
+                const rationaleNode = getTags(rule, "rationale")[0];
+                const identNodes = getTags(rule, "ident");
 
-                        const title = titleNode ? titleNode.innerHTML : "";
-                        const ruleDescription = descriptionNode ? renderXMLToReact(descriptionNode.innerHTML) : "";
-                        const ruleRationale = rationaleNode ? renderXMLToReact(rationaleNode.innerHTML) : "";
+                const title = titleNode ? titleNode.innerHTML : "";
+                const ruleDescription = descriptionNode ? renderXMLToReact(descriptionNode.innerHTML) : "";
+                const ruleRationale = rationaleNode ? renderXMLToReact(rationaleNode.innerHTML) : "";
 
-                        let desc: React.ReactNode = "";
-                        if (descriptionNode) {
-                            desc = ruleDescription;
-                        } else if (rationaleNode) {
-                            desc = ruleRationale;
-                        }
-
-                        const identsList: string[] = [];
-                        for (let i = 0; i < identNodes.length; i++) {
-                            identsList.push(identNodes[i].innerHTML);
-                        }
-                        const idents = identsList.join(", ");
-
-                        rulesData.push({
-                            severity,
-                            element:
-    <Tr key={ ruleId }>
-        <Td width={10}>
-            <SeverityLabel severity={severity} />
-        </Td>
-        <Td width={15}>
-            { idents }
-        </Td>
-        <Td>
-            <Button
-                variant="link" isInline onClick={() => {
-                    setSelectedRuleDetails({
-                        id: ruleId,
-                        title,
-                        rationale: ruleRationale,
-                        description: ruleDescription,
-                        severity,
-                        result: _("N/A (Rules Display)"),
-                        idents
-                    });
-                    setIsRuleModalOpen(true);
-                }}
-            >
-                <strong>{ title }</strong>
-            </Button>
-            <br />
-            { desc }
-        </Td>
-    </Tr>
-                        });
-                        break;
-                    }
+                const identsList: string[] = [];
+                for (let i = 0; i < identNodes.length; i++) {
+                    identsList.push(identNodes[i].innerHTML);
                 }
+                const idents = identsList.join(", ");
+
+                rulesData.push({
+                    id: ruleId,
+                    title,
+                    description: ruleDescription,
+                    rationale: ruleRationale,
+                    severity,
+                    idents
+                });
             }
         }
     }
@@ -183,10 +159,39 @@ export function generateRules(id: string, rulesXML: string, setSelectedRuleDetai
                         </Tr>
                     </Thead>
                     <Tbody>
-                        { rulesData.map(item => item.element) }
+                        {rulesData.map(rule => (
+                            <Tr key={rule.id}>
+                                <Td width={10}>
+                                    <SeverityLabel severity={rule.severity} />
+                                </Td>
+                                <Td width={15}>
+                                    { rule.idents }
+                                </Td>
+                                <Td>
+                                    <Button
+                                        variant="link" isInline onClick={() => {
+                                            setSelectedRuleDetails({
+                                                id: rule.id,
+                                                title: rule.title,
+                                                rationale: rule.rationale,
+                                                description: rule.description,
+                                                severity: rule.severity,
+                                                result: _("N/A (Rules Display)"),
+                                                idents: rule.idents || ""
+                                            });
+                                            setIsRuleModalOpen(true);
+                                        }}
+                                    >
+                                        <strong>{ rule.title }</strong>
+                                    </Button>
+                                    <br />
+                                    { rule.description || rule.rationale }
+                                </Td>
+                            </Tr>
+                        ))}
                     </Tbody>
                 </Table>
             </CardBody>
         </Card>
     );
-}
+};

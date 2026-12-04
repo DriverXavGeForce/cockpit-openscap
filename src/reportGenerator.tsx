@@ -21,7 +21,7 @@
 import React from 'react';
 import { Card, CardBody, CardTitle, Alert, Flex, FlexItem, Button, Progress, ProgressMeasureLocation, Title } from "@patternfly/react-core";
 import { Table, Tbody, Tr, Th, Td } from '@patternfly/react-table';
-import { RuleData, RuleDetails } from './types';
+import { ParsedRule, RuleDetails } from './types';
 import { renderXMLToReact } from './xmlRenderer';
 import { SeverityLabel, ResultLabel } from './rulesGenerator';
 import cockpit from 'cockpit';
@@ -29,8 +29,16 @@ import cockpit from 'cockpit';
 const parser = new DOMParser();
 const _ = cockpit.gettext;
 
-export function generateHTMLreport(XMLReport: string | null, selectedProfile: string, setSelectedRuleDetails: (details: RuleDetails) => void, setIsRuleModalOpen: (isOpen: boolean) => void, htmlReportStr = "") {
-    if (XMLReport === null) {
+interface ReportViewProps {
+    xmlReport: string | null;
+    selectedProfile: string;
+    htmlReportStr: string;
+    setSelectedRuleDetails: (details: RuleDetails) => void;
+    setIsRuleModalOpen: (isOpen: boolean) => void;
+}
+
+export const ReportView: React.FC<ReportViewProps> = ({ xmlReport, selectedProfile, htmlReportStr, setSelectedRuleDetails, setIsRuleModalOpen }) => {
+    if (!xmlReport) {
         return (
             <Card>
                 <CardBody>
@@ -38,155 +46,178 @@ export function generateHTMLreport(XMLReport: string | null, selectedProfile: st
                 </CardBody>
             </Card>
         );
-    } else {
-        const doc = parser.parseFromString(XMLReport, "application/xml");
-        let targetProfile = doc.getElementsByTagName("Profile")[0];
-        for (let p = 0; p < doc.getElementsByTagName("Profile").length; p++) {
-            if (doc.getElementsByTagName("Profile")[p].getAttribute("id") === selectedProfile) {
-                targetProfile = doc.getElementsByTagName("Profile")[p];
-                break;
+    }
+
+    const doc = parser.parseFromString(xmlReport, "application/xml");
+    const profiles = doc.getElementsByTagName("Profile");
+    let targetProfile = profiles[0];
+    for (let p = 0; p < profiles.length; p++) {
+        if (profiles[p].getAttribute("id") === selectedProfile) {
+            targetProfile = profiles[p];
+            break;
+        }
+    }
+
+    const scoreString = doc.getElementsByTagName("TestResult")[0]?.getElementsByTagName("score")[0]?.innerHTML || "0";
+    const scoreValue = parseFloat(scoreString);
+
+    const rulesData: ParsedRule[] = [];
+    const selectedRuleIds = new Set<string>();
+
+    for (let k = 0; k < targetProfile.getElementsByTagName("select").length; k++) {
+        const selectNode = targetProfile.getElementsByTagName("select")[k];
+        if (selectNode.getAttribute("selected") === "true") {
+            const idref = selectNode.getAttribute("idref");
+            if (idref) selectedRuleIds.add(idref);
+        }
+    }
+
+    const testResults = doc.getElementsByTagName("TestResult")[0]?.getElementsByTagName("rule-result") || [];
+    const ruleResultsMap = new Map<string, { result: string, severity: string }>();
+
+    for (let i = 0; i < testResults.length; i++) {
+        const ruleId = testResults[i].getAttribute("idref");
+        if (ruleId && selectedRuleIds.has(ruleId)) {
+            const resultNode = testResults[i].getElementsByTagName("result")[0];
+            const ruleResult = resultNode ? resultNode.innerHTML : "unknown";
+            if (ruleResult !== "notselected") {
+                const severity = testResults[i].getAttribute("severity") || "unknown";
+                ruleResultsMap.set(ruleId, { result: ruleResult, severity });
             }
         }
-        const scoreString = doc.getElementsByTagName("TestResult")[0]?.getElementsByTagName("score")[0]?.innerHTML || "0";
-        const scoreValue = parseFloat(scoreString);
+    }
 
-        return (
-            <Card key="viewReport-card">
-                <CardTitle sizes="md">{ targetProfile.getElementsByTagName("title")[0].innerHTML }</CardTitle>
-                <CardBody key="viewReport-cardbody">{ targetProfile.getElementsByTagName("description")[0].innerHTML }</CardBody>
-                <CardBody>
-                    <Flex alignItems={{ default: 'alignItemsCenter' }}>
-                        {htmlReportStr && (
-                            <>
-                                <FlexItem>
+    const rules = doc.getElementsByTagName("Rule");
+    for (let j = 0; j < rules.length; j++) {
+        const ruleId = rules[j].getAttribute("id");
+        if (ruleId && ruleResultsMap.has(ruleId)) {
+            const { result, severity } = ruleResultsMap.get(ruleId)!;
+            const titleNode = rules[j].getElementsByTagName("title")[0];
+            const rationaleNode = rules[j].getElementsByTagName("rationale")[0];
+            const descNode = rules[j].getElementsByTagName("description")[0];
+
+            const ruleTitle = titleNode?.innerHTML || "";
+            const ruleRationale = rationaleNode ? renderXMLToReact(rationaleNode.innerHTML) : "";
+            const ruleDescription = descNode ? renderXMLToReact(descNode.innerHTML) : "";
+
+            const identsElements = rules[j].getElementsByTagName("ident");
+            const identsList: string[] = [];
+            for (let idIdx = 0; idIdx < identsElements.length; idIdx++) {
+                identsList.push(identsElements[idIdx].innerHTML);
+            }
+            const ruleIdents = identsList.join(", ");
+
+            rulesData.push({
+                id: ruleId,
+                title: ruleTitle,
+                rationale: ruleRationale,
+                description: ruleDescription,
+                severity,
+                result,
+                idents: ruleIdents
+            });
+        }
+    }
+
+    const severityOrder: { [key: string]: number } = { high: 4, medium: 3, low: 2, info: 1, unknown: 0 };
+    rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
+
+    return (
+        <Card key="viewReport-card">
+            <CardTitle sizes="md">{ targetProfile.getElementsByTagName("title")[0]?.innerHTML }</CardTitle>
+            <CardBody key="viewReport-cardbody">{ targetProfile.getElementsByTagName("description")[0]?.innerHTML }</CardBody>
+            <CardBody>
+                <Flex alignItems={{ default: 'alignItemsCenter' }}>
+                    {htmlReportStr && (
+                        <>
+                            <FlexItem>
+                                <Button
+                                    variant="secondary"
+                                    component="a"
+                                    href={URL.createObjectURL(new Blob([htmlReportStr], { type: "text/html;charset=utf-8" }))}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    {_("View HTML report")}
+                                </Button>
+                            </FlexItem>
+                            <FlexItem>
+                                <Button
+                                    variant="secondary"
+                                    onClick={() => {
+                                        const blob = new Blob([htmlReportStr], { type: "text/html" });
+                                        const url = URL.createObjectURL(blob);
+                                        const a = document.createElement("a");
+                                        a.style.display = "none";
+                                        a.href = url;
+                                        a.download = "report.html";
+                                        document.body.appendChild(a);
+                                        a.click();
+                                        setTimeout(() => {
+                                            document.body.removeChild(a);
+                                            URL.revokeObjectURL(url);
+                                        }, 5000);
+                                    }}
+                                >
+                                    {_("Download HTML report")}
+                                </Button>
+                            </FlexItem>
+                        </>
+                    )}
+                </Flex>
+            </CardBody>
+            <CardBody>
+                <Flex alignItems={{ default: 'alignItemsCenter' }}>
+                    <FlexItem grow={{ default: 'grow' }}>
+                        <Progress className="scap-score-progress" value={ isNaN(scoreValue) ? 0 : scoreValue } title={_("Score")} measureLocation={ProgressMeasureLocation.inside} />
+                    </FlexItem>
+                </Flex>
+            </CardBody>
+            <CardBody>
+                <Table>
+                    <Tbody key="viewReport-body">
+                        <Tr key="viewReport-title">
+                            <Th width={10}>
+                                <Title headingLevel="h3" size="md">{_("Severity")}</Title>
+                            </Th>
+                            <Th>
+                                <Title headingLevel="h3" size="md">{_("Rule")}</Title>
+                            </Th>
+                            <Th width={10}>
+                                <Title headingLevel="h3" size="md">{_("Status")}</Title>
+                            </Th>
+                        </Tr>
+                        {rulesData.map(rule => (
+                            <Tr key={rule.id}>
+                                <Td> <SeverityLabel severity={rule.severity} /> </Td>
+                                <Td>
                                     <Button
-                                        variant="secondary"
-                                        component="a"
-                                        href={URL.createObjectURL(new Blob([htmlReportStr], { type: "text/html;charset=utf-8" }))}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        {_("View HTML report")}
-                                    </Button>
-                                </FlexItem>
-                                <FlexItem>
-                                    <Button
-                                        variant="secondary"
-                                        onClick={() => {
-                                            const blob = new Blob([htmlReportStr], { type: "text/html" });
-                                            const url = URL.createObjectURL(blob);
-                                            const a = document.createElement("a");
-                                            a.style.display = "none";
-                                            a.href = url;
-                                            a.download = "report.html";
-                                            document.body.appendChild(a);
-                                            a.click();
-                                            setTimeout(() => {
-                                                document.body.removeChild(a);
-                                                URL.revokeObjectURL(url);
-                                            }, 5000);
+                                        variant="link" isInline onClick={() => {
+                                            setSelectedRuleDetails({
+                                                id: rule.id,
+                                                title: rule.title,
+                                                rationale: rule.rationale,
+                                                description: rule.description,
+                                                severity: rule.severity,
+                                                result: rule.result || "",
+                                                idents: rule.idents || ""
+                                            });
+                                            setIsRuleModalOpen(true);
                                         }}
                                     >
-                                        {_("Download HTML report")}
+                                        <strong>{ rule.title }</strong>
                                     </Button>
-                                </FlexItem>
-                            </>
-                        )}
-                    </Flex>
-                </CardBody>
-                <CardBody>
-                    <Flex alignItems={{ default: 'alignItemsCenter' }}>
-                        <FlexItem grow={{ default: 'grow' }}>
-                            <Progress className="scap-score-progress" value={ isNaN(scoreValue) ? 0 : scoreValue } title={_("Score")} measureLocation={ProgressMeasureLocation.inside} />
-                        </FlexItem>
-                    </Flex>
-                </CardBody>
-                <CardBody>
-                    <Table>
-                        <Tbody key="viewReport-body">
-                            <Tr key="viewReport-title">
-                                <Th width={10}>
-                                    <Title headingLevel="h3" size="md">{_("Severity")}</Title>
-                                </Th>
-                                <Th>
-                                    <Title headingLevel="h3" size="md">{_("Rule")}</Title>
-                                </Th>
-                                <Th width={10}>
-                                    <Title headingLevel="h3" size="md">{_("Status")}</Title>
-                                </Th>
+                                    <br />
+                                    { rule.rationale }
+                                </Td>
+                                <Td>
+                                    <ResultLabel result={rule.result || "unknown"} />
+                                </Td>
                             </Tr>
-                            { (function() {
-                                const rulesData: RuleData[] = [];
-                                for (let k = 0; k < targetProfile.getElementsByTagName("select").length; k++) {
-                                    if (targetProfile.getElementsByTagName("select")[k].getAttribute("selected") === "true") {
-                                        for (let i = 0; i < doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result").length; i++) {
-                                            const ruleId = doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].getAttribute("idref");
-                                            if (ruleId === targetProfile.getElementsByTagName("select")[k].getAttribute("idref")) {
-                                                const ruleResult = doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].getElementsByTagName("result")[0].innerHTML;
-                                                if (ruleResult !== "notselected") {
-                                                    for (let j = 0; j < doc.getElementsByTagName("Rule").length; j++) {
-                                                        if (doc.getElementsByTagName("Rule")[j].getAttribute("id") === ruleId) {
-                                                            const severity = doc.getElementsByTagName("TestResult")[0].getElementsByTagName("rule-result")[i].getAttribute("severity") || "unknown";
-                                                            const ruleTitle = doc.getElementsByTagName("Rule")[j].getElementsByTagName("title")[0]?.innerHTML || "";
-
-                                                            const rationaleNode = doc.getElementsByTagName("Rule")[j].getElementsByTagName("rationale")[0];
-                                                            const ruleRationale = rationaleNode ? renderXMLToReact(rationaleNode.innerHTML) : "";
-
-                                                            const descNode = doc.getElementsByTagName("Rule")[j].getElementsByTagName("description")[0];
-                                                            const ruleDescription = descNode ? renderXMLToReact(descNode.innerHTML) : "";
-
-                                                            const identsElements = doc.getElementsByTagName("Rule")[j].getElementsByTagName("ident");
-                                                            const identsList: string[] = [];
-                                                            for (let idIdx = 0; idIdx < identsElements.length; idIdx++) {
-                                                                identsList.push(identsElements[idIdx].innerHTML);
-                                                            }
-                                                            const ruleIdents = identsList.join(", ");
-
-                                                            rulesData.push({
-                                                                severity,
-                                                                element:
-    <Tr key={ ruleId as string }>
-        <Td> <SeverityLabel severity={severity} /> </Td>
-        <Td>
-            <Button
-                variant="link" isInline onClick={() => {
-                    setSelectedRuleDetails({
-                        id: ruleId as string,
-                        title: ruleTitle,
-                        rationale: ruleRationale,
-                        description: ruleDescription,
-                        severity,
-                        result: ruleResult,
-                        idents: ruleIdents
-                    });
-                    setIsRuleModalOpen(true);
-                }}
-            >
-                <strong>{ ruleTitle }</strong>
-            </Button>
-            <br />
-            { ruleRationale }
-        </Td>
-        <Td>
-            <ResultLabel result={ruleResult} />
-        </Td>
-    </Tr>
-                                                            });
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                const severityOrder: { [key: string]: number } = { high: 4, medium: 3, low: 2, info: 1, unknown: 0 };
-                                rulesData.sort((a, b) => (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0));
-                                return rulesData.map(item => item.element);
-                            }())}
-                        </Tbody>
-                    </Table>
-                </CardBody>
-            </Card>
-        );
-    }
-}
+                        ))}
+                    </Tbody>
+                </Table>
+            </CardBody>
+        </Card>
+    );
+};

@@ -10,7 +10,21 @@ export interface RuleDetails {
     idents: string;
 }
 
-export interface RuleData {
+export interface ParsedRule {
+    id: string;
+    title: string;
+    rationale: React.ReactNode;
+    description: React.ReactNode;
     severity: string;
-    element: React.ReactNode;
+    result?: string;
+    idents?: string;
+    defaultValue?: string;
+    inputVarId?: string;
+    isSelected?: boolean;
+}
+
+export interface ProfileData {
+    id: string;
+    title: string;
+    description: string;
 }
